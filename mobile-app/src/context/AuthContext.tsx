@@ -117,7 +117,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await createUserWithEmailAndPassword(auth, email, pass);
       const isApproved = role === 'customer'; // Dealers start as false, customers as true
-      
+      const referralCode = `CALIF-${name.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'REF'}${Math.floor(100 + Math.random() * 900)}`;
+
       const newUserData: User = {
         uid: res.user.uid,
         name,
@@ -125,6 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         phone,
         role,
         isApproved,
+        referralCode,
         createdAt: new Date().toISOString()
       };
 

@@ -39,8 +39,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
     }
 
     try {
-      const q = query(collection(db, 'orders'), where('userId', '==', user.uid));
-      
+      const currentUserId = user.uid || (user as any).id;
+      const q = query(collection(db, 'orders'), where('userId', '==', currentUserId));
+
       const unsubscribe = onSnapshot(
         q,
         (snapshot) => {
@@ -96,12 +97,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
     const badge = getStatusBadgeStyle(item.status);
     const dateFormatted = item.createdAt
       ? new Date(item.createdAt).toLocaleDateString('en-IN', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
       : 'Recent';
 
     return (

@@ -62,9 +62,10 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
     }
 
     try {
+      const currentUserId = user.uid || (user as any).id;
       const q = query(
         collection(db, 'serviceRequests'),
-        where('userId', '==', user.uid)
+        where('userId', '==', currentUserId)
       );
 
       const unsubscribe = onSnapshot(

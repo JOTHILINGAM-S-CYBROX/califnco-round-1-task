@@ -19,6 +19,8 @@ import { colors } from '../theme/colors';
 import { Product, ProductCategory } from '../types';
 import { ProductCard } from '../components/ProductCard';
 import { getProducts, defaultProducts } from '../services/catalogService';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useModal } from '../context/ModalContext';
@@ -62,6 +64,39 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
 
   useEffect(() => {
     loadCatalog();
+
+    // Live real-time Firestore synchronization
+    const unsubscribe = onSnapshot(
+      collection(db, 'products'),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const liveList: Product[] = [];
+          snapshot.forEach((doc) => {
+            liveList.push({ id: doc.id, ...doc.data() } as Product);
+          });
+
+          let filtered = liveList;
+          if (selectedCategory !== 'All') {
+            filtered = filtered.filter((p) => p.category === selectedCategory);
+          }
+          if (searchQuery.trim().length > 0) {
+            const q = searchQuery.toLowerCase().trim();
+            filtered = filtered.filter(
+              (p) =>
+                p.name.toLowerCase().includes(q) ||
+                p.category.toLowerCase().includes(q) ||
+                p.description.toLowerCase().includes(q)
+            );
+          }
+          setProducts(filtered);
+        }
+      },
+      (err) => {
+        console.warn('Live products onSnapshot note:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
   }, [selectedCategory, searchQuery]);
 
   const handleAddToCart = (product: Product) => {

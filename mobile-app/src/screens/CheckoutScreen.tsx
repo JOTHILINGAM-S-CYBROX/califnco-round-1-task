@@ -67,7 +67,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       const fallbackId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
       const orderPayload: Order = {
         id: fallbackId,
-        userId: user?.uid || 'guest_user',
+        userId: user?.uid || (user as any)?.id || 'guest_user',
         userName: user?.name || 'Customer',
         userRole: user?.role || 'customer',
         items: items.map((i) => ({
