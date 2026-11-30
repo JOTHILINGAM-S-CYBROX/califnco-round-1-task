@@ -2,8 +2,9 @@
  * Firebase Client Service for Expo React Native
  */
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { initializeAuth, getAuth } from 'firebase/auth';
+import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "AIzaSyMockKeyForDevEnvironment123456",
@@ -17,11 +18,19 @@ const firebaseConfig = {
 // Initialize Firebase safely
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
+// In React Native Expo, Firebase Auth requires getReactNativePersistence(AsyncStorage)
 let authInstance: any;
 try {
-  authInstance = initializeAuth(app);
+  authInstance = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage)
+  });
 } catch (e) {
-  authInstance = getAuth(app);
+  try {
+    const { getAuth } = require('firebase/auth');
+    authInstance = getAuth(app);
+  } catch (err) {
+    console.warn('Firebase auth initialization fallback:', err);
+  }
 }
 
 export const auth = authInstance;
