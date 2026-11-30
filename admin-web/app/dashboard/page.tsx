@@ -1,79 +1,72 @@
 'use client';
 
 import React, { useState } from 'react';
-import Navbar from '@/components/Navbar';
+import Sidebar, { NavTab } from '@/components/Sidebar';
+import Header from '@/components/Header';
 import StatsOverview from '@/components/StatsOverview';
 import OrdersTable from '@/components/OrdersTable';
 import DealerApprovalDesk from '@/components/DealerApprovalDesk';
 import ServiceDeskManager from '@/components/ServiceDeskManager';
-import { ShoppingBag, Users, Wrench } from 'lucide-react';
+import CatalogOverview from '@/components/CatalogOverview';
 
 export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState<'orders' | 'dealers' | 'service'>('orders');
+  const [activeTab, setActiveTab] = useState<NavTab>('orders');
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      <Navbar />
+    <div className="min-h-screen bg-slate-50 flex font-sans text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">
+      {/* 1. Persistent Responsive Enterprise Sidebar */}
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        isOpenMobile={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+      />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Real-time High-level Stats Overview */}
-        <section>
-          <StatsOverview onSelectTab={(tab) => setActiveTab(tab)} />
-        </section>
+      {/* 2. Main Content Viewport */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        {/* Top Header with Breadcrumbs & Sync Status */}
+        <Header
+          activeTab={activeTab}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          searchQuery={globalSearch}
+          onSearchChange={setGlobalSearch}
+        />
 
-        {/* Tab Navigation Controls */}
-        <section className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-4">
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
-              activeTab === 'orders'
-                ? 'bg-sky-600 text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span>Live Orders Desk</span>
-          </button>
+        {/* Scrollable Main Operations Body */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+          {/* Executive KPI Metrics */}
+          <section>
+            <StatsOverview onSelectTab={(tab) => setActiveTab(tab)} />
+          </section>
 
-          <button
-            onClick={() => setActiveTab('dealers')}
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
-              activeTab === 'dealers'
-                ? 'bg-sky-600 text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Dealer Verification Desk</span>
-          </button>
+          {/* Active Workspace Console */}
+          <section className="transition-all duration-150">
+            {activeTab === 'orders' && <OrdersTable />}
+            {activeTab === 'dealers' && <DealerApprovalDesk />}
+            {activeTab === 'service' && <ServiceDeskManager />}
+            {activeTab === 'catalog' && <CatalogOverview />}
+          </section>
+        </main>
 
-          <button
-            onClick={() => setActiveTab('service')}
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
-              activeTab === 'service'
-                ? 'bg-sky-600 text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <Wrench className="w-4 h-4" />
-            <span>Service Desk Operations</span>
-          </button>
-        </section>
-
-        {/* Dynamic Workspace Container */}
-        <section>
-          {activeTab === 'orders' && <OrdersTable />}
-          {activeTab === 'dealers' && <DealerApprovalDesk />}
-          {activeTab === 'service' && <ServiceDeskManager />}
-        </section>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 font-medium">
-          Califnco Water Purifier Admin Management System &copy; {new Date().getFullYear()}. Real-time Firestore Sync Active.
-        </div>
-      </footer>
+        {/* Polished Enterprise Footer */}
+        <footer className="bg-white border-t border-slate-200 py-3.5 px-6 mt-auto">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Califnco Water Systems Command Desk &copy; {new Date().getFullYear()}</span>
+            </div>
+            <div className="flex items-center gap-4 text-[11px]">
+              <span>Real-time Firestore WebSockets</span>
+              <span>•</span>
+              <span>EmailJS REST &amp; TextBee SMS</span>
+              <span>•</span>
+              <span className="text-sky-600 font-bold">Node.js Production Cluster</span>
+            </div>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

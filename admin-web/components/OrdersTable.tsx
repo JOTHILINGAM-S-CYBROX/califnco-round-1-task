@@ -1,20 +1,27 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Order, OrderStatus } from '@/lib/types';
-import { 
-  Search, 
-  MapPin, 
-  Package, 
-  Eye, 
-  CheckCircle2, 
-  Clock, 
-  Truck, 
-  AlertTriangle, 
+import {
+  Search,
+  MapPin,
+  Package,
+  Eye,
+  CheckCircle2,
+  Clock,
+  Truck,
+  AlertTriangle,
   X,
-  CreditCard
+  CreditCard,
+  Building2,
+  User,
+  ExternalLink,
+  ChevronRight,
+  Filter,
+  Sparkles,
+  ArrowUpRight,
 } from 'lucide-react';
 
 const STATUS_OPTIONS: OrderStatus[] = [
@@ -34,23 +41,27 @@ export default function OrdersTable() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, 'orders'), (snapshot) => {
-      const list: Order[] = [];
-      snapshot.forEach((doc) => {
-        list.push({ id: doc.id, ...doc.data() } as Order);
-      });
-      // Sort newest first
-      list.sort((a, b) => {
-        const timeA = new Date(a.createdAt || 0).getTime();
-        const timeB = new Date(b.createdAt || 0).getTime();
-        return timeB - timeA;
-      });
-      setOrders(list);
-      setLoading(false);
-    }, (err) => {
-      console.warn('OrdersTable onSnapshot notice:', err.message);
-      setLoading(false);
-    });
+    const unsub = onSnapshot(
+      collection(db, 'orders'),
+      (snapshot) => {
+        const list: Order[] = [];
+        snapshot.forEach((doc) => {
+          list.push({ id: doc.id, ...doc.data() } as Order);
+        });
+        // Sort newest first
+        list.sort((a, b) => {
+          const timeA = a.createdAt?.seconds || new Date(a.createdAt || 0).getTime();
+          const timeB = b.createdAt?.seconds || new Date(b.createdAt || 0).getTime();
+          return timeB - timeA;
+        });
+        setOrders(list);
+        setLoading(false);
+      },
+      (err) => {
+        console.warn('OrdersTable onSnapshot notice:', err.message);
+        setLoading(false);
+      }
+    );
 
     return () => unsub();
   }, []);
@@ -62,7 +73,6 @@ export default function OrdersTable() {
         status: newStatus,
         updatedAt: serverTimestamp(),
       });
-      // Update locally in selected modal if open
       if (selectedOrder && selectedOrder.id === orderId) {
         setSelectedOrder({ ...selectedOrder, status: newStatus });
       }
@@ -73,45 +83,101 @@ export default function OrdersTable() {
     }
   };
 
-  const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
+  const handleCreateSampleOrder = async () => {
+    const sampleId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+    const sampleOrder: Partial<Order> = {
+      userId: 'demo-user-1',
+      userName: 'Kavitha Ramachandran',
+      userRole: 'dealer',
+      items: [
+        {
+          productId: 'purifier-01',
+          name: 'Califnco Grand Plus RO+UV+UF+TDS Water Purifier',
+          price: 9499,
+          quantity: 3,
+          imageUrl:
+            'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80',
+        },
+        {
+          productId: 'filter-01',
+          name: 'Califnco Carbon Block 10-Inch OEM Filter',
+          price: 349,
+          quantity: 6,
+          imageUrl:
+            'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80',
+        },
+      ],
+      totalAmount: 30591,
+      paymentId: 'pay_test_' + Math.random().toString(36).substring(2, 10),
+      deliveryAddress: {
+        text: '42, Mount Road, Anna Salai, Guindy, Chennai, Tamil Nadu 600032',
+        lat: 13.0067,
+        lng: 80.2023,
+      },
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      await setDoc(doc(db, 'orders', sampleId), sampleOrder);
+    } catch (e: any) {
+      // Local fallback for offline simulation
+      setOrders((prev) => [{ id: sampleId, ...sampleOrder } as Order, ...prev]);
+    }
+  };
+
+  const formatINR = (val: number) => '₹' + Number(val || 0).toLocaleString('en-IN');
 
   const getStatusBadge = (status: OrderStatus) => {
     switch (status) {
       case 'Delivered':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Delivered
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Delivered
           </span>
         );
       case 'Shipped':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <Truck className="w-3 h-3 text-indigo-600" /> Shipped
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <Truck className="w-3.5 h-3.5 text-indigo-600" /> Shipped
           </span>
         );
       case 'Processing':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
-            <Clock className="w-3 h-3 text-sky-600" /> Processing
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-500"></span>
+            </span>
+            Processing
           </span>
         );
       case 'Cancelled':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
-            <AlertTriangle className="w-3 h-3 text-red-600" /> Cancelled
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+            <AlertTriangle className="w-3.5 h-3.5 text-red-600" /> Cancelled
           </span>
         );
       case 'Pending':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-            <Clock className="w-3 h-3 text-amber-600" /> Pending
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <Clock className="w-3.5 h-3.5 text-amber-600" /> Pending Review
           </span>
         );
     }
   };
 
-  // Filter orders
+  const getInitials = (name: string) => {
+    if (!name) return 'CU';
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+  };
+
   const filteredOrders = orders.filter((ord) => {
     const matchesStatus = statusFilter === 'All' || ord.status === statusFilter;
     const q = searchQuery.toLowerCase().trim();
@@ -126,32 +192,51 @@ export default function OrdersTable() {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
       {/* Table Header Controls */}
-      <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <Package className="w-5 h-5 text-sky-600" />
-            Live Incoming Orders Feed
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time fulfillment stream. Status updates sync instantly to mobile app.
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
+              <Package className="w-4 h-4" />
+            </div>
+            <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
+              Live Incoming Orders Feed
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Real-time fulfillment stream. Status updates instantly propagate to the customer mobile app.
           </p>
         </div>
 
-        {/* Search */}
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search Order ID, name, location..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition-all"
-          />
+        {/* Action Controls */}
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Search */}
+          <div className="relative flex-1 md:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by ID, customer, address..."
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
+            />
+          </div>
+
+          {/* Quick Sample Order Button */}
+          <button
+            onClick={handleCreateSampleOrder}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+            <span>+ Simulate Order</span>
+          </button>
         </div>
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
+      {/* Filter Tabs */}
+      <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-100 flex flex-wrap gap-2 items-center">
+        <span className="text-xs font-bold text-slate-400 flex items-center gap-1 mr-2">
+          <Filter className="w-3 h-3" /> Status:
+        </span>
         {['All', ...STATUS_OPTIONS].map((status) => {
           const count =
             status === 'All'
@@ -163,15 +248,15 @@ export default function OrdersTable() {
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 isActive
-                  ? 'bg-sky-600 text-white shadow-sm'
+                  ? 'bg-sky-600 text-white shadow-xs'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
               }`}
             >
               <span>{status}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                className={`text-[10px] px-1.5 rounded-full ${
                   isActive ? 'bg-sky-700 text-sky-100' : 'bg-slate-100 text-slate-500'
                 }`}
               >
@@ -182,119 +267,169 @@ export default function OrdersTable() {
         })}
       </div>
 
-      {/* Orders Table */}
+      {/* Data Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
-            <tr>
-              <th className="py-3 px-4">Order ID & Date</th>
-              <th className="py-3 px-4">Customer</th>
-              <th className="py-3 px-4">Items</th>
-              <th className="py-3 px-4">Total Amount</th>
-              <th className="py-3 px-4">Delivery Coordinates</th>
-              <th className="py-3 px-4">Fulfillment Status</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th className="py-3.5 px-5">Order Reference</th>
+              <th className="py-3.5 px-4">Customer Details</th>
+              <th className="py-3.5 px-4">Purifier Items</th>
+              <th className="py-3.5 px-4">Total Amount</th>
+              <th className="py-3.5 px-4">Delivery Coordinates</th>
+              <th className="py-3.5 px-4">Fulfillment Status</th>
+              <th className="py-3.5 px-5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-700">
+          <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
             {loading ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-400">
-                  Loading real-time orders...
+                <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                  Connecting to live orders stream...
                 </td>
               </tr>
             ) : filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-400">
-                  No orders match the selected filter.
+                <td colSpan={7} className="py-12 text-center">
+                  <div className="max-w-xs mx-auto text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto border border-sky-100">
+                      <Package className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-800">No active orders found</h4>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Place a retail or wholesale order in the mobile app, or click below to simulate an incoming order stream.
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleCreateSampleOrder}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Simulate Wholesale Order</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
             ) : (
-              filteredOrders.map((ord) => {
-                const dateStr = ord.createdAt
-                  ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : 'Recent';
+              filteredOrders.map((order) => {
+                const isUpdating = updatingId === order.id;
+                const itemCount = order.items?.reduce((sum, i) => sum + (i.quantity || 1), 0) || 0;
+                const firstItem = order.items?.[0];
 
                 return (
-                  <tr key={ord.id} className="hover:bg-slate-50/80 transition-colors">
-                    {/* Order ID */}
-                    <td className="py-3.5 px-4 font-mono font-bold text-sky-600">
-                      #{ord.id}
-                      <div className="text-[11px] font-sans font-normal text-slate-400">
-                        {dateStr}
+                  <tr
+                    key={order.id}
+                    className="hover:bg-slate-50/70 transition-colors group"
+                  >
+                    {/* Order Reference */}
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
+                          #{order.id.slice(-6).toUpperCase()}
+                        </span>
                       </div>
+                      <span className="text-[11px] text-slate-400 block mt-0.5">
+                        {order.createdAt?.seconds
+                          ? new Date(order.createdAt.seconds * 1000).toLocaleString('en-IN', {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            })
+                          : 'Just now'}
+                      </span>
                     </td>
 
-                    {/* Customer Info */}
+                    {/* Customer */}
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900">{ord.userName}</div>
-                      <div className="inline-block mt-0.5">
-                        {ord.userRole === 'dealer' ? (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                            WHOLESALE DEALER
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-100 to-sky-200 text-sky-800 font-extrabold flex items-center justify-center text-[10px] shrink-0 border border-sky-300/60">
+                          {getInitials(order.userName)}
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-900 leading-snug">
+                            {order.userName || 'Guest User'}
+                          </p>
+                          <span
+                            className={`inline-block text-[9px] font-black uppercase tracking-wider px-1.5 rounded ${
+                              order.userRole === 'dealer'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {order.userRole === 'dealer' ? 'Wholesale Dealer' : 'Customer'}
                           </span>
-                        ) : (
-                          <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                            RETAIL CUSTOMER
-                          </span>
-                        )}
+                        </div>
                       </div>
                     </td>
 
                     {/* Items */}
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <div className="text-slate-900 font-medium truncate">
-                        {ord.items?.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        {ord.items?.length || 0} unique item(s)
-                      </div>
-                    </td>
-
-                    {/* Total Amount */}
-                    <td className="py-3.5 px-4 font-bold text-slate-900 text-sm">
-                      {formatINR(ord.totalAmount)}
-                    </td>
-
-                    {/* Delivery Destination */}
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <div className="truncate text-slate-600 flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="truncate">{ord.deliveryAddress?.text}</span>
-                      </div>
-                      <div className="text-[10px] font-mono text-sky-600 mt-0.5">
-                        {ord.deliveryAddress?.lat?.toFixed(3)}, {ord.deliveryAddress?.lng?.toFixed(3)}
+                    <td className="py-3.5 px-4">
+                      <div className="max-w-[200px]">
+                        <p className="font-bold text-slate-800 truncate">
+                          {firstItem?.name || 'Water Purifier Unit'}
+                        </p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          {itemCount} total units {order.items?.length > 1 ? `(${order.items.length} SKUs)` : ''}
+                        </p>
                       </div>
                     </td>
 
-                    {/* Status with Inline Dropdown */}
+                    {/* Amount */}
+                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900 text-xs">
+                      {formatINR(order.totalAmount)}
+                    </td>
+
+                    {/* Address & Coordinates */}
+                    <td className="py-3.5 px-4">
+                      <div className="max-w-[200px]">
+                        <div className="flex items-center gap-1 text-slate-700 font-medium truncate">
+                          <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                          <span className="truncate">
+                            {order.deliveryAddress?.text || 'Standard Logistics Hub'}
+                          </span>
+                        </div>
+                        {order.deliveryAddress?.lat ? (
+                          <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                            {order.deliveryAddress.lat.toFixed(4)}° N, {order.deliveryAddress.lng.toFixed(4)}° E
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+
+                    {/* Status Dropdown */}
                     <td className="py-3.5 px-4">
                       <select
-                        value={ord.status}
-                        disabled={updatingId === ord.id}
-                        onChange={(e) => handleStatusChange(ord.id, e.target.value as OrderStatus)}
-                        className="text-xs font-bold rounded-lg border border-slate-200 bg-white py-1 px-2.5 text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
+                        disabled={isUpdating}
+                        value={order.status}
+                        onChange={(e) => handleStatusChange(order.id, e.target.value as OrderStatus)}
+                        className={`text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer transition-all border ${
+                          order.status === 'Delivered'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : order.status === 'Shipped'
+                            ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                            : order.status === 'Processing'
+                            ? 'bg-sky-50 text-sky-800 border-sky-200'
+                            : order.status === 'Cancelled'
+                            ? 'bg-red-50 text-red-800 border-red-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
                       >
-                        {STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
+                        {STATUS_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
                           </option>
                         ))}
                       </select>
                     </td>
 
-                    {/* Inspect Button */}
-                    <td className="py-3.5 px-4 text-right">
+                    {/* Actions */}
+                    <td className="py-3.5 px-5 text-right">
                       <button
-                        onClick={() => setSelectedOrder(ord)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors cursor-pointer"
+                        onClick={() => setSelectedOrder(order)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-sky-700 hover:bg-sky-50 border border-slate-200 hover:border-sky-200 transition-all font-bold text-xs cursor-pointer shadow-2xs"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Details
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Inspect</span>
                       </button>
                     </td>
                   </tr>
@@ -305,103 +440,113 @@ export default function OrdersTable() {
         </table>
       </div>
 
-      {/* Order Details Modal */}
+      {/* Modal Inspector for Order Details */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <div>
-                <span className="text-xs font-mono font-bold text-sky-600">
-                  ORDER #{selectedOrder.id}
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  Fulfillment Inspector
                 </span>
-                <h3 className="text-lg font-black text-slate-900 mt-0.5">
-                  Order Breakdown
+                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2 mt-0.5">
+                  Order #{selectedOrder.id}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Customer Details */}
-            <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500">Customer Name:</span>
-                <span className="text-xs font-bold text-slate-900">{selectedOrder.userName}</span>
+            {/* Modal Content */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+              {/* Status and Total */}
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold">Status</span>
+                  <div className="mt-1">{getStatusBadge(selectedOrder.status)}</div>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold">Total Paid</span>
+                  <p className="text-base font-mono font-black text-slate-900 mt-0.5">
+                    {formatINR(selectedOrder.totalAmount)}
+                  </p>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500">Buyer Type:</span>
-                <span className="text-xs font-bold text-slate-900 uppercase">
-                  {selectedOrder.userRole}
+
+              {/* Line Items */}
+              <div>
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  Itemized Manifest
                 </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500">Payment ID:</span>
-                <span className="text-xs font-mono font-bold text-slate-800">
-                  {selectedOrder.paymentId}
-                </span>
-              </div>
-            </div>
-
-            {/* Delivery Destination */}
-            <div className="mt-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                Delivery Location (OpenStreetMap)
-              </h4>
-              <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
-                {selectedOrder.deliveryAddress?.text}
-              </p>
-              <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono text-sky-600">
-                <span>Lat: {selectedOrder.deliveryAddress?.lat}</span>
-                <span>•</span>
-                <span>Lng: {selectedOrder.deliveryAddress?.lng}</span>
-              </div>
-            </div>
-
-            {/* Itemized Products */}
-            <div className="mt-5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Purchased Water Purifier Items
-              </h4>
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-                {selectedOrder.items?.map((item, idx) => (
-                  <div key={idx} className="p-3 flex items-center justify-between bg-white text-xs">
-                    <div>
-                      <div className="font-bold text-slate-900">{item.name}</div>
-                      <div className="text-slate-400 text-[11px]">Qty: {item.quantity} units</div>
+                <div className="mt-2 space-y-2">
+                  {selectedOrder.items?.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 bg-white"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {item.imageUrl && (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="w-9 h-9 rounded object-cover border border-slate-100"
+                          />
+                        )}
+                        <div>
+                          <p className="font-bold text-slate-800">{item.name}</p>
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            Qty: {item.quantity} × {formatINR(item.price)}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono font-bold text-slate-800">
+                        {formatINR(item.price * item.quantity)}
+                      </span>
                     </div>
-                    <div className="font-bold text-slate-900 text-sm">
-                      {formatINR(item.price * item.quantity)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Modal Footer / Status Modifier */}
-            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <div className="text-sm font-black text-slate-900">
-                Total: {formatINR(selectedOrder.totalAmount)}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-medium">Status:</span>
-                <select
-                  value={selectedOrder.status}
-                  onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value as OrderStatus)}
-                  className="text-xs font-bold rounded-lg border border-slate-300 py-1.5 px-3 bg-white"
-                >
-                  {STATUS_OPTIONS.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
                   ))}
-                </select>
+                </div>
               </div>
+
+              {/* Delivery Address */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  OpenStreetMap Geocoded Delivery Point
+                </span>
+                <p className="font-semibold text-slate-800 mt-1">
+                  {selectedOrder.deliveryAddress?.text}
+                </p>
+                {selectedOrder.deliveryAddress?.lat && (
+                  <p className="text-[11px] font-mono text-slate-400 mt-1">
+                    Coordinates: {selectedOrder.deliveryAddress.lat}, {selectedOrder.deliveryAddress.lng}
+                  </p>
+                )}
+              </div>
+
+              {/* Payment Details */}
+              <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-2 text-slate-600">
+                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <span className="font-medium">Razorpay Ref:</span>
+                </div>
+                <span className="font-mono font-bold text-slate-800">
+                  {selectedOrder.paymentId || 'pay_test_offline'}
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer"
+              >
+                Close Inspector
+              </button>
             </div>
           </div>
         </div>
