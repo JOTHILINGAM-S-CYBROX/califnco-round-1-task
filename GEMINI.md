@@ -1,0 +1,21 @@
+# Califnco Water Purifier Project Instructions
+
+## Project Overview
+Califnco Water Purifier E-Commerce & AI Automation system:
+- `/mobile-app`: React Native (Expo) Android app for Customers & Wholesale Dealers.
+- `/admin-web`: Next.js (App Router + Tailwind CSS) Admin Portal for order management, dealer approval, and service desk.
+- `/seed-script`: Node.js firebase-admin script to seed 55 water purifier products.
+- Shared Firebase: Authentication (Email/Password), Firestore (real-time `onSnapshot`), FCM.
+
+## Design Rules
+- Strict clean, crisp multi-color light theme:
+  - Pure white cards (`#FFFFFF`)
+  - Slate-50 background (`#F8FAFC`)
+  - Sky-blue (`#0284C7`) and emerald (`#10B981`) accents
+  - NO dark mode
+  - NO heavy gradients
+  - Smooth micro-animations and image zoom lightbox modal.
+
+## GSD Workflow Rules
+- Project planning state is tracked under `.planning/`.
+- Refer to `.planning/STATE.md` and `.planning/ROADMAP.md` for current progress and next steps.
