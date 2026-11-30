@@ -34,56 +34,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let unsubscribeDoc: (() => void) | null = null;
+    let unsubscribeAuth: (() => void) | null = null;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          const userDocRef = doc(db, 'users', firebaseUser.uid);
-          
-          // Listen in real-time to user document changes (especially isApproved changes)
-          unsubscribeDoc = onSnapshot(userDocRef, (snapshot) => {
-            if (snapshot.exists()) {
-              const data = snapshot.data();
-              setUser({
-                uid: firebaseUser.uid,
-                name: data.name || 'User',
-                email: firebaseUser.email || '',
-                phone: data.phone || '',
-                role: data.role || 'customer',
-                isApproved: data.role === 'dealer' ? Boolean(data.isApproved) : true,
-                referralCode: data.referralCode,
-                fcmToken: data.fcmToken,
-                createdAt: data.createdAt
+    if (auth && typeof onAuthStateChanged === 'function') {
+      try {
+        unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+          if (firebaseUser) {
+            try {
+              const userDocRef = doc(db, 'users', firebaseUser.uid);
+              
+              // Listen in real-time to user document changes (especially isApproved changes)
+              unsubscribeDoc = onSnapshot(userDocRef, (snapshot) => {
+                if (snapshot.exists()) {
+                  const data = snapshot.data();
+                  setUser({
+                    uid: firebaseUser.uid,
+                    name: data.name || 'User',
+                    email: firebaseUser.email || '',
+                    phone: data.phone || '',
+                    role: data.role || 'customer',
+                    isApproved: data.role === 'dealer' ? Boolean(data.isApproved) : true,
+                    referralCode: data.referralCode,
+                    fcmToken: data.fcmToken,
+                    createdAt: data.createdAt
+                  });
+                } else {
+                  // Document doesn't exist yet, construct base customer profile
+                  setUser({
+                    uid: firebaseUser.uid,
+                    name: firebaseUser.displayName || 'Customer',
+                    email: firebaseUser.email || '',
+                    phone: '',
+                    role: 'customer',
+                    isApproved: true
+                  });
+                }
+                setLoading(false);
+              }, (err) => {
+                console.warn("Firestore snapshot listener notice:", err.message);
+                setLoading(false);
               });
-            } else {
-              // Document doesn't exist yet, construct base customer profile
-              setUser({
-                uid: firebaseUser.uid,
-                name: firebaseUser.displayName || 'Customer',
-                email: firebaseUser.email || '',
-                phone: '',
-                role: 'customer',
-                isApproved: true
-              });
+            } catch (err: any) {
+              console.warn("Auth initialization notice:", err.message);
+              setLoading(false);
             }
+          } else {
+            if (unsubscribeDoc) unsubscribeDoc();
+            setUser(null);
             setLoading(false);
-          }, (err) => {
-            console.warn("Firestore snapshot listener notice:", err.message);
-            setLoading(false);
-          });
-        } catch (err: any) {
-          console.warn("Auth initialization notice:", err.message);
-          setLoading(false);
-        }
-      } else {
-        if (unsubscribeDoc) unsubscribeDoc();
-        setUser(null);
+          }
+        });
+      } catch (err: any) {
+        console.warn("onAuthStateChanged setup notice:", err.message);
         setLoading(false);
       }
-    });
+    } else {
+      setLoading(false);
+    }
 
     return () => {
-      unsubscribeAuth();
+      if (unsubscribeAuth) unsubscribeAuth();
       if (unsubscribeDoc) unsubscribeDoc();
     };
   }, []);

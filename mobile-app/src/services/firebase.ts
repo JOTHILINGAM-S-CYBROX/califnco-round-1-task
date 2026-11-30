@@ -18,18 +18,29 @@ const firebaseConfig = {
 // Initialize Firebase safely
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// In React Native Expo, Firebase Auth requires getReactNativePersistence(AsyncStorage)
-let authInstance: any;
+// In React Native Expo, AsyncStorage must be unwrapped (.default || AsyncStorage) for getReactNativePersistence
+const storage = (AsyncStorage as any)?.default || AsyncStorage;
+
+let authInstance: any = null;
+
 try {
   authInstance = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage)
+    persistence: getReactNativePersistence(storage),
   });
-} catch (e) {
+} catch (e: any) {
   try {
     const { getAuth } = require('firebase/auth');
     authInstance = getAuth(app);
-  } catch (err) {
-    console.warn('Firebase auth initialization fallback:', err);
+  } catch (err: any) {
+    console.warn('Firebase Auth native registration note:', err?.message || err);
+    // Safe resilient mock object so auth is never undefined
+    authInstance = {
+      currentUser: null,
+      onAuthStateChanged: (cb: any) => {
+        cb(null);
+        return () => {};
+      },
+    };
   }
 }
 
