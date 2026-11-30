@@ -1,0 +1,16 @@
+{
+  "name": "califnco-seed-script",
+  "version": "1.0.0",
+  "description": "Seed 55 water purifier items into Firestore using firebase-admin",
+  "main": "seed.js",
+  "scripts": {
+    "seed": "node seed.js",
+    "seed:dry-run": "node seed.js --dry-run",
+    "test": "node test-seed.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.1.0",
+    "dotenv": "^16.4.5"
+  },
+  "private": true
+}

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Califnco Water Purifiers",
+    "slug": "califnco-water-purifiers",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0284C7"
+      },
+      "package": "com.califnco.waterpurifiers"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
