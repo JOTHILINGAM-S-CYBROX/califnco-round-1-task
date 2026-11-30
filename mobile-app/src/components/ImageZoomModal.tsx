@@ -12,9 +12,9 @@ import {
   TouchableOpacity,
   ScrollView,
   Dimensions,
-  SafeAreaView,
   StatusBar
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
 interface ImageZoomModalProps {
@@ -34,6 +34,8 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
   category,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal
       visible={visible}
@@ -41,7 +43,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.modalOverlay}>
+      <View style={[styles.modalOverlay, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
         <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
 
         {/* Top Header Bar */}
@@ -91,7 +93,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
             🔍 Pinch with two fingers to zoom in & inspect details
           </Text>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };

@@ -10,11 +10,11 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { Product } from '../types';
 import { getProductById } from '../services/catalogService';
@@ -31,6 +31,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   route,
   navigation,
 }) => {
+  const insets = useSafeAreaInsets();
   const { productId } = route.params;
   const { user } = useAuth();
   const { addToCart } = useCart();
@@ -70,12 +71,12 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
 
   if (loading || !product) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
         <View style={styles.centerContainer}>
           <ActivityIndicator color={colors.primary} size="large" />
           <Text style={styles.loadingText}>Loading Product Details...</Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -84,8 +85,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
 
       {/* Top Navigation Bar */}
       <View style={styles.navBar}>
@@ -211,7 +212,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       </ScrollView>
 
       {/* Bottom Sticky Action Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
         <View style={styles.bottomPriceCol}>
           <Text style={styles.bottomPriceLabel}>Total Price</Text>
           <Text style={styles.bottomPriceValue}>
@@ -241,14 +242,14 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         category={product.category}
         onClose={() => setZoomVisible(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // #F8FAFC
+    backgroundColor: colors.surface, // pure white behind status bar
   },
   navBar: {
     flexDirection: 'row',

@@ -10,16 +10,16 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { Product, ProductCategory } from '../types';
 import { ProductCard } from '../components/ProductCard';
-import { getProducts } from '../services/catalogService';
+import { getProducts, defaultProducts } from '../services/catalogService';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
@@ -37,17 +37,18 @@ const CATEGORIES: Array<'All' | ProductCategory> = [
 ];
 
 export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { addToCart } = useCart();
-  const [products, setProducts] = useState<Product[]>([]);
+  // Initialize immediately with default 55 items so catalog is instant
+  const [products, setProducts] = useState<Product[]>(defaultProducts);
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const isApprovedDealer = user?.role === 'dealer' && user?.isApproved;
 
   const loadCatalog = async () => {
-    setLoading(true);
     try {
       const data = await getProducts(selectedCategory, searchQuery);
       setProducts(data);
@@ -72,8 +73,8 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
 
       {/* Top App Header */}
       <View style={styles.topHeader}>
@@ -192,22 +193,22 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
           showsVerticalScrollIndicator={false}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // #F8FAFC
+    backgroundColor: colors.surface, // pure white behind status bar
   },
   topHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 10,
+    paddingTop: 8,
+    paddingBottom: 12,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,

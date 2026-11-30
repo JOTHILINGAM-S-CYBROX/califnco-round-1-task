@@ -9,11 +9,11 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -30,6 +30,7 @@ interface CheckoutScreenProps {
 }
 
 export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { items, totalAmount, totalSavings, clearCart } = useCart();
   const [address, setAddress] = useState<DeliveryAddress>(getDefaultAddress());
@@ -109,8 +110,8 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   // Order Success Screen View
   if (orderPlaced) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+      <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+        <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
         <View style={styles.successContainer}>
           <View style={styles.successIconBadge}>
             <Text style={styles.successCheckmark}>✓</Text>
@@ -171,13 +172,13 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
             <Text style={styles.continueShoppingBtnText}>Return to Catalog</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
 
       {/* Navigation Header */}
       <View style={styles.navBar}>
@@ -272,7 +273,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       </ScrollView>
 
       {/* Sticky Bottom Pay Button */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
         <View style={styles.bottomTotalCol}>
           <Text style={styles.bottomTotalLabel}>Total Amount</Text>
           <Text style={styles.bottomTotalValue}>{formatINR(totalAmount)}</Text>
@@ -299,14 +300,14 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         onSelectAddress={(newAddr) => setAddress(newAddr)}
         onClose={() => setAddressModalVisible(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // #F8FAFC
+    backgroundColor: colors.surface, // pure white behind status bar
   },
   navBar: {
     flexDirection: 'row',

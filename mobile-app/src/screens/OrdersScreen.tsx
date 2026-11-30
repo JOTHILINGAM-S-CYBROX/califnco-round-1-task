@@ -8,11 +8,11 @@ import {
   Text,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   TouchableOpacity,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { Order, OrderStatus } from '../types';
@@ -24,6 +24,7 @@ interface OrdersScreenProps {
 }
 
 export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,8 +151,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
 
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Order History</Text>
@@ -188,14 +189,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
           contentContainerStyle={styles.listContent}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // #F8FAFC
+    backgroundColor: colors.surface, // pure white behind status bar
   },
   header: {
     paddingHorizontal: 20,

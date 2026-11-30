@@ -9,13 +9,14 @@ import {
   StyleSheet, 
   TouchableOpacity, 
   ActivityIndicator, 
-  SafeAreaView, 
   StatusBar 
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 
 export const PendingApprovalScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const { user, refreshUser, logout } = useAuth();
   const [checking, setChecking] = useState(false);
 
@@ -26,8 +27,8 @@ export const PendingApprovalScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.background} translucent={true} />
       
       <View style={styles.container}>
         {/* Brand Header */}
@@ -100,7 +101,7 @@ export const PendingApprovalScreen: React.FC = () => {
           </Text>
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

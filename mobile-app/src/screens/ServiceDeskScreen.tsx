@@ -11,11 +11,11 @@ import {
   ScrollView,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { ServiceRequest, ServiceStatus } from '../types';
@@ -37,6 +37,7 @@ const ISSUE_TYPES = [
 ];
 
 export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'book' | 'history'>('book');
 
@@ -152,8 +153,8 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
 
       {/* Screen Header */}
       <View style={styles.header}>
@@ -346,14 +347,14 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
           )}
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // #F8FAFC
+    backgroundColor: colors.surface, // pure white behind status bar
   },
   header: {
     paddingHorizontal: 20,

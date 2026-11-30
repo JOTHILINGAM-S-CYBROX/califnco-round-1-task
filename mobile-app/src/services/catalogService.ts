@@ -7,7 +7,7 @@ import { db } from './firebase';
 import { Product, ProductCategory } from '../types';
 
 // Load default 55-item dataset
-const defaultProducts: Product[] = require('../data/products.json');
+export const defaultProducts: Product[] = require('../data/products.json');
 
 export const getProducts = async (
   category?: ProductCategory | 'All',
@@ -15,12 +15,16 @@ export const getProducts = async (
 ): Promise<Product[]> => {
   let list: Product[] = [...defaultProducts];
 
-  // Try fetching live products from Firestore if available
+  // Try fetching live products from Firestore with a short timeout to prevent UI hang
   try {
-    const querySnapshot = await getDocs(collection(db, 'products'));
-    if (!querySnapshot.empty) {
+    const fetchPromise = getDocs(collection(db, 'products'));
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Firestore timeout')), 1000)
+    );
+    const querySnapshot = (await Promise.race([fetchPromise, timeoutPromise])) as any;
+    if (querySnapshot && !querySnapshot.empty) {
       const remoteProducts: Product[] = [];
-      querySnapshot.forEach((doc) => {
+      querySnapshot.forEach((doc: any) => {
         remoteProducts.push({ id: doc.id, ...doc.data() } as Product);
       });
       if (remoteProducts.length > 0) {
@@ -28,8 +32,7 @@ export const getProducts = async (
       }
     }
   } catch (err) {
-    // Graceful fallback to verified 55 items
-    // console.log("Using offline catalog:", err);
+    // Graceful instantaneous fallback to verified 55 items
   }
 
   // Filter by category

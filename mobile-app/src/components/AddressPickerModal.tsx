@@ -12,8 +12,8 @@ import {
   FlatList,
   StyleSheet,
   ActivityIndicator,
-  SafeAreaView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { DeliveryAddress } from '../types';
 import { searchOsmAddress, getDefaultAddress } from '../services/osmService';
@@ -31,6 +31,7 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
   onSelectAddress,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,7 +74,7 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.overlay}>
+      <View style={[styles.overlay, { paddingBottom: Math.max(insets.bottom, 12), paddingTop: Math.max(insets.top, 20) }]}>
         <View style={styles.modalCard}>
           {/* Header */}
           <View style={styles.header}>
@@ -156,7 +157,7 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
             <Text style={styles.confirmButtonText}>Confirm Delivery Address</Text>
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };
