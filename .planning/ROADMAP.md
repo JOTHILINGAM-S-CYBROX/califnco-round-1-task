@@ -62,13 +62,29 @@ Plans:
 - [x] 03-01: Create Next.js App Router admin scaffolding with light theme styling, admin authentication guard, and real-time orders management table.
 - [x] 03-02: Implement dealer verification desk (Approve/Reject toggle) and real-time Service Desk ticketing dashboard.
 
+### Phase 4: Admin Web Enterprise Redesign & Professional SaaS UI Overhaul
+**Goal**: Transform the Admin Portal from a generic prototype layout into an enterprise-grade SaaS command center inspired by modern operational tools (Stripe Dashboard, Vercel Console, Shopify Admin). Re-architect the navigation into a sleek responsive Sidebar + Header workspace with live badges, redesigned KPI metrics with trend sparks, enhanced data grids with customer avatars and status pills, and slide-over inspectors.
+**Requirements**: ADMIN-01, ADMIN-02, ADMIN-03
+**Success Criteria**:
+  1. Persistent professional Sidebar navigation with Califnco brand lockup, category grouping (Operations, Partner Network, Field Services, System), and real-time live indicator badges.
+  2. Sleek Top Navbar with breadcrumbs, global quick-search command bar (`⌘K` shortcut trigger), live Firestore sync pulse, and admin profile dropdown.
+  3. Redesigned high-impact KPI & Analytics cards with metric trends (`+12% vs last week`), visual hierarchy, and interactive quick-tab routing.
+  4. Production-grade Live Orders Table, Wholesale Dealer Verification Desk, and Service Desk Manager featuring customer avatars, contact dial links, clear multi-colored status pills, and detailed modal/drawer inspectors.
+  5. Strictly complies with the Califnco crisp light-theme design system (slate-50 `#F8FAFC`, pure white cards `#FFFFFF`, sky-blue `#0284C7` and emerald `#10B981` accents, zero dark mode).
+**Plans**: 2 plans
+
+Plans:
+- [x] 04-01: Build enterprise Sidebar and Top Navbar shell with workspace switcher, live counters, breadcrumbs, command palette trigger, and redesigned dashboard layout.
+- [x] 04-02: Overhaul KPI cards, Live Orders data grid, Dealer verification desk, and Service Desk queue with authentic SaaS visual hierarchy, avatar chips, and detail drawers.
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3
+Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation, Firebase Backend & 55-Product Seed Script | 2/2 | Complete | 2026-11-30 |
 | 2. Mobile Application (Customer & Dealer E-Commerce, Lightbox, Checkout & Service Desk) | 3/3 | Complete | 2026-11-30 |
 | 3. Admin Web Dashboard & Real-Time Operations Portal | 2/2 | Complete | 2026-11-30 |
+| 4. Admin Web Enterprise Redesign & Professional SaaS UI Overhaul | 2/2 | Complete | 2026-11-30 |
