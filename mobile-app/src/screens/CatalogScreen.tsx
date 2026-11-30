@@ -13,7 +13,6 @@ import {
   StatusBar,
   ScrollView,
   ActivityIndicator,
-  Alert
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
@@ -22,6 +21,7 @@ import { ProductCard } from '../components/ProductCard';
 import { getProducts, defaultProducts } from '../services/catalogService';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useModal } from '../context/ModalContext';
 
 interface CatalogScreenProps {
   navigation: any;
@@ -40,6 +40,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { showCartAlert } = useModal();
   // Initialize immediately with default 55 items so catalog is instant
   const [products, setProducts] = useState<Product[]>(defaultProducts);
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
@@ -65,11 +66,9 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
 
   const handleAddToCart = (product: Product) => {
     addToCart(product);
-    Alert.alert(
-      'Added to Cart',
-      `${product.name} has been added to your shopping cart.`,
-      [{ text: 'OK' }]
-    );
+    showCartAlert(product.name, () => {
+      navigation.navigate('Cart');
+    });
   };
 
   return (

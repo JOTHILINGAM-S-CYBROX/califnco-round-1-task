@@ -12,7 +12,6 @@ import {
   TouchableOpacity,
   StatusBar,
   ActivityIndicator,
-  Alert
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
@@ -20,6 +19,7 @@ import { Product } from '../types';
 import { getProductById } from '../services/catalogService';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useModal } from '../context/ModalContext';
 import { ImageZoomModal } from '../components/ImageZoomModal';
 
 interface ProductDetailScreenProps {
@@ -35,6 +35,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const { productId } = route.params;
   const { user } = useAuth();
   const { addToCart } = useCart();
+  const { showCartAlert } = useModal();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [zoomVisible, setZoomVisible] = useState(false);
@@ -58,14 +59,9 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const handleAddToCart = () => {
     if (product) {
       addToCart(product);
-      Alert.alert(
-        'Added to Cart',
-        `${product.name} has been added to your shopping cart.`,
-        [
-          { text: 'Continue Shopping' },
-          { text: 'View Cart', onPress: () => navigation.navigate('Cart') },
-        ]
-      );
+      showCartAlert(product.name, () => {
+        navigation.navigate('Cart');
+      });
     }
   };
 

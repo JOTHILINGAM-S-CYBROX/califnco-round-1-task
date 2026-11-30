@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ModalProvider } from './src/context/ModalContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
@@ -11,11 +12,13 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <CartProvider>
-          <RootNavigator />
-        </CartProvider>
-      </AuthProvider>
+      <ModalProvider>
+        <AuthProvider>
+          <CartProvider>
+            <RootNavigator />
+          </CartProvider>
+        </AuthProvider>
+      </ModalProvider>
     </SafeAreaProvider>
   );
 }

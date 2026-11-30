@@ -13,11 +13,11 @@ import {
   StyleSheet,
   StatusBar,
   ActivityIndicator,
-  Alert
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
+import { useModal } from '../context/ModalContext';
 import { ServiceRequest, ServiceStatus } from '../types';
 import { collection, addDoc, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
@@ -39,6 +39,7 @@ const ISSUE_TYPES = [
 export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { showWarning, showSuccess } = useModal();
   const [activeTab, setActiveTab] = useState<'book' | 'history'>('book');
 
   // Booking Form State
@@ -95,7 +96,7 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
 
   const handleSubmitService = async () => {
     if (!productName.trim()) {
-      Alert.alert('Required Field', 'Please enter your water purifier model name.');
+      showWarning('Required Field', 'Please enter your water purifier model name.');
       return;
     }
 
@@ -131,10 +132,11 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
     setProductName('');
     setNotes('');
 
-    Alert.alert(
+    showSuccess(
       'Service Booked!',
       `Your request for ${newRequest.productName} has been registered. An SMS confirmation was dispatched to ${newRequest.phone}.`,
-      [{ text: 'View Tickets', onPress: () => setActiveTab('history') }]
+      'View Tickets',
+      () => setActiveTab('history')
     );
   };
 

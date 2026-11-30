@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useModal } from '../context/ModalContext';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -24,9 +25,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const { items } = useCart();
+  const { showConfirm } = useModal();
 
   const isApprovedDealer = user?.role === 'dealer' && user?.isApproved;
   const isPendingDealer = user?.role === 'dealer' && !user?.isApproved;
+
+  const handleSignOut = () => {
+    showConfirm(
+      'Sign Out',
+      'Are you sure you want to sign out of your Califnco Water account?',
+      logout,
+      'Sign Out',
+      'Stay Logged In',
+      true
+    );
+  };
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
@@ -151,7 +164,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         {/* Sign Out Button */}
         <TouchableOpacity
           style={styles.signOutBtn}
-          onPress={logout}
+          onPress={handleSignOut}
           activeOpacity={0.8}
         >
           <Text style={styles.signOutBtnText}>Sign Out</Text>

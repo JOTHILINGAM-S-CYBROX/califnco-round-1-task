@@ -11,12 +11,12 @@ import {
   StyleSheet,
   StatusBar,
   ActivityIndicator,
-  Alert
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useModal } from '../context/ModalContext';
 import { DeliveryAddress, Order } from '../types';
 import { getDefaultAddress } from '../services/osmService';
 import { processRazorpayPayment } from '../services/razorpayService';
@@ -33,6 +33,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { items, totalAmount, totalSavings, clearCart } = useCart();
+  const { showWarning, showError } = useModal();
   const [address, setAddress] = useState<DeliveryAddress>(getDefaultAddress());
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -42,7 +43,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
   const handlePayNow = async () => {
     if (items.length === 0) {
-      Alert.alert('Empty Cart', 'Please add items to cart before proceeding.');
+      showWarning('Empty Cart', 'Please add items to cart before proceeding.');
       return;
     }
 
@@ -101,7 +102,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       clearCart();
       setOrderPlaced(orderPayload);
     } catch (err: any) {
-      Alert.alert('Checkout Error', err.message || 'Something went wrong during checkout.');
+      showError('Checkout Error', err.message || 'Something went wrong during checkout. Please try again.');
     } finally {
       setIsProcessing(false);
     }

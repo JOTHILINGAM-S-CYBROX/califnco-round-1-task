@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useModal } from '../context/ModalContext';
 import { CartItem } from '../types';
 
 interface CartScreenProps {
@@ -25,6 +26,7 @@ interface CartScreenProps {
 export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { showConfirm } = useModal();
   const { items, totalAmount, totalItems, totalSavings, updateQuantity, removeFromCart, clearCart } =
     useCart();
 
@@ -134,7 +136,19 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
           </Text>
         </View>
         {items.length > 0 && (
-          <TouchableOpacity onPress={clearCart} style={styles.clearBtn}>
+          <TouchableOpacity
+            onPress={() =>
+              showConfirm(
+                'Clear Cart?',
+                'Are you sure you want to remove all items from your shopping cart?',
+                () => clearCart(),
+                'Clear All',
+                'Keep Items',
+                true
+              )
+            }
+            style={styles.clearBtn}
+          >
             <Text style={styles.clearBtnText}>Clear</Text>
           </TouchableOpacity>
         )}
