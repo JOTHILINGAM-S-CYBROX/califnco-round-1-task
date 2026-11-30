@@ -64,7 +64,9 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       }
 
       // 2. Prepare Order Payload
+      const fallbackId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
       const orderPayload: Order = {
+        id: fallbackId,
         userId: user?.uid || 'guest_user',
         userName: user?.name || 'Customer',
         userRole: user?.role || 'customer',
@@ -82,23 +84,32 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         createdAt: new Date().toISOString(),
       };
 
-      // 3. Write to Cloud Firestore
+      // 3. Write to Cloud Firestore with short timeout to prevent UI hanging
       try {
-        const docRef = await addDoc(collection(db, 'orders'), {
+        const firestorePromise = addDoc(collection(db, 'orders'), {
           ...orderPayload,
           createdAtServer: serverTimestamp(),
         });
-        orderPayload.id = docRef.id;
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Firestore write timeout')), 1500)
+        );
+        const docRef = (await Promise.race([firestorePromise, timeoutPromise])) as any;
+        if (docRef?.id) {
+          orderPayload.id = docRef.id;
+        }
       } catch (dbErr) {
-        // Fallback local ID if Firestore is in offline mock mode
-        orderPayload.id = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+        console.log('Order registered locally with ID:', orderPayload.id);
       }
 
-      // 4. Trigger Automated Notifications
-      await sendOrderConfirmationEmail(orderPayload, user?.email || 'customer@califnco.com');
-      await sendOrderSmsAlert(orderPayload, user?.phone || '+91 98765 43210');
+      // 4. Trigger Automated Notifications asynchronously (fire & forget)
+      sendOrderConfirmationEmail(orderPayload, user?.email || 'customer@califnco.com').catch((e) =>
+        console.warn('EmailJS dispatch note:', e?.message || e)
+      );
+      sendOrderSmsAlert(orderPayload, user?.phone || '+91 98765 43210').catch((e) =>
+        console.warn('TextBee SMS dispatch note:', e?.message || e)
+      );
 
-      // 5. Clear Cart and Show Success
+      // 5. Clear Cart and Show Success Instantly
       clearCart();
       setOrderPlaced(orderPayload);
     } catch (err: any) {

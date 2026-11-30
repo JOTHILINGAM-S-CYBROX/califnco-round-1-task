@@ -133,7 +133,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           {/* Quick Demo Logins Container */}
           <View style={styles.demoSection}>
             <Text style={styles.demoSectionTitle}>⚡ Quick Demo Sign In</Text>
-            
+
             <TouchableOpacity
               style={styles.demoButtonCustomer}
               onPress={mockLoginAsCustomer}

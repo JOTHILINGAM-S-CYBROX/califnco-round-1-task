@@ -114,19 +114,29 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
       createdAt: new Date().toISOString(),
     };
 
+    newRequest.id = 'SRV-' + Math.floor(10000 + Math.random() * 90000);
+
     try {
-      const docRef = await addDoc(collection(db, 'serviceRequests'), {
+      const firestorePromise = addDoc(collection(db, 'serviceRequests'), {
         ...newRequest,
         createdAtServer: serverTimestamp(),
       });
-      newRequest.id = docRef.id;
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Firestore timeout')), 1500)
+      );
+      const docRef = (await Promise.race([firestorePromise, timeoutPromise])) as any;
+      if (docRef?.id) {
+        newRequest.id = docRef.id;
+      }
     } catch (dbErr) {
-      newRequest.id = 'SRV-' + Math.floor(10000 + Math.random() * 90000);
-      setRequests((prev) => [newRequest, ...prev]);
+      console.log('Ticket registered locally with ID:', newRequest.id);
     }
+    setRequests((prev) => [newRequest, ...prev]);
 
-    // Trigger SMS notification alert
-    await sendServiceRequestSms(newRequest);
+    // Trigger SMS notification alert in background
+    sendServiceRequestSms(newRequest).catch((e) =>
+      console.warn('SMS dispatch note:', e?.message || e)
+    );
 
     setSubmitting(false);
     setProductName('');
