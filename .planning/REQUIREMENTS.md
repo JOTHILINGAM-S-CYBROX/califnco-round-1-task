@@ -9,20 +9,20 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Architecture & Foundation
 
-- [ ] **ARCH-01**: Monorepo workspace setup with modular directories: `/mobile-app` (Expo React Native), `/admin-web` (Next.js App Router + Tailwind CSS), and `/seed-script` (Node.js).
-- [ ] **ARCH-02**: Shared Firebase client and administrative configurations for Authentication, Cloud Firestore, and FCM.
-- [ ] **ARCH-03**: Consistent multi-color light design system configured across apps (pure white `#FFFFFF` cards, `slate-50` `#F8FAFC` background, sky-blue `#0284C7` and emerald `#10B981` accents, smooth micro-animations, NO dark mode).
+- [x] **ARCH-01**: Monorepo workspace setup with modular directories: `/mobile-app` (Expo React Native), `/admin-web` (Next.js App Router + Tailwind CSS), and `/seed-script` (Node.js).
+- [x] **ARCH-02**: Shared Firebase client and administrative configurations for Authentication, Cloud Firestore, and FCM.
+- [x] **ARCH-03**: Consistent multi-color light design system configured across apps (pure white `#FFFFFF` cards, `slate-50` `#F8FAFC` background, sky-blue `#0284C7` and emerald `#10B981` accents, smooth micro-animations, NO dark mode).
 
 ### Data Modeling & Seeding
 
-- [ ] **DATA-01**: Firestore collections defined for `users`, `products`, `orders`, and `serviceRequests` with required schemas.
-- [ ] **DATA-02**: Node.js `firebase-admin` seed script executing and pre-populating 55 realistic water purifier items across "Purifiers", "Dispensers", "Pumps", "Filters", and "Spares" with retail/wholesale pricing, bulk minimums, stock, and image URLs.
+- [x] **DATA-01**: Firestore collections defined for `users`, `products`, `orders`, and `serviceRequests` with required schemas.
+- [x] **DATA-02**: Node.js `firebase-admin` seed script executing and pre-populating 55 realistic water purifier items across "Purifiers", "Dispensers", "Pumps", "Filters", and "Spares" with retail/wholesale pricing, bulk minimums, stock, and image URLs.
 
 ### Role-Based Authentication & Dealer Verification
 
-- [ ] **AUTH-01**: User can register and log in with Email and Password as either a Customer or a Dealer.
-- [ ] **AUTH-02**: Dealer registration defaults to `isApproved: false`, routing unverified dealers to a dedicated "Pending Approval" screen and locking wholesale purchasing until approved.
-- [ ] **AUTH-03**: Administrator authentication secures the Next.js admin dashboard against unauthorized access.
+- [x] **AUTH-01**: User can register and log in with Email and Password as either a Customer or a Dealer.
+- [x] **AUTH-02**: Dealer registration defaults to `isApproved: false`, routing unverified dealers to a dedicated "Pending Approval" screen and locking wholesale purchasing until approved.
+- [x] **AUTH-03**: Administrator authentication secures the Next.js admin dashboard against unauthorized access.
 
 ### Product Catalog & Inspection
 
@@ -83,14 +83,14 @@ Which phases cover which requirements.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ARCH-01 | Phase 1 | Pending |
-| ARCH-02 | Phase 1 | Pending |
-| ARCH-03 | Phase 1 | Pending |
-| DATA-01 | Phase 1 | Pending |
-| DATA-02 | Phase 1 | Pending |
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
+| ARCH-01 | Phase 1 | Complete |
+| ARCH-02 | Phase 1 | Complete |
+| ARCH-03 | Phase 1 | Complete |
+| DATA-01 | Phase 1 | Complete |
+| DATA-02 | Phase 1 | Complete |
+| AUTH-01 | Phase 1 | Complete |
+| AUTH-02 | Phase 1 | Complete |
+| AUTH-03 | Phase 1 | Complete |
 | PROD-01 | Phase 2 | Pending |
 | PROD-02 | Phase 2 | Pending |
 | PROD-03 | Phase 2 | Pending |
