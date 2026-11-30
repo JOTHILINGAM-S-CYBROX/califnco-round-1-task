@@ -71,8 +71,15 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
         q,
         (snapshot) => {
           const list: ServiceRequest[] = [];
+          const seenIds = new Set<string>();
+
           snapshot.forEach((doc) => {
-            list.push({ id: doc.id, ...doc.data() } as ServiceRequest);
+            const data = doc.data() as ServiceRequest;
+            const ticketId = doc.id || data.id;
+            if (!seenIds.has(ticketId)) {
+              seenIds.add(ticketId);
+              list.push({ ...data, id: ticketId });
+            }
           });
           list.sort((a, b) => {
             const timeA = new Date(a.createdAt || 0).getTime();
@@ -131,7 +138,12 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
     } catch (dbErr) {
       console.log('Ticket registered locally with ID:', newRequest.id);
     }
-    setRequests((prev) => [newRequest, ...prev]);
+    setRequests((prev) => {
+      if (prev.some((r) => r.id === newRequest.id)) {
+        return prev;
+      }
+      return [newRequest, ...prev];
+    });
 
     // Trigger SMS notification alert in background
     sendServiceRequestSms(newRequest).catch((e) =>
@@ -318,7 +330,7 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
           ) : (
             <FlatList
               data={requests}
-              keyExtractor={(item, index) => item.id || index.toString()}
+              keyExtractor={(item, index) => `${item.id || 'srv'}-${index}`}
               renderItem={({ item }) => {
                 const badge = getStatusBadge(item.status);
                 return (

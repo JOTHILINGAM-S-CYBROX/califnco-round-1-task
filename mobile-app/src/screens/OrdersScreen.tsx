@@ -45,8 +45,15 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
         q,
         (snapshot) => {
           const list: Order[] = [];
+          const seenIds = new Set<string>();
+
           snapshot.forEach((doc) => {
-            list.push({ id: doc.id, ...doc.data() } as Order);
+            const data = doc.data() as Order;
+            const orderId = doc.id || data.id;
+            if (!seenIds.has(orderId)) {
+              seenIds.add(orderId);
+              list.push({ ...data, id: orderId });
+            }
           });
           // Sort newest first
           list.sort((a, b) => {
@@ -184,7 +191,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
       ) : (
         <FlatList
           data={orders}
-          keyExtractor={(item, index) => item.id || index.toString()}
+          keyExtractor={(item, index) => `${item.id || 'ord'}-${index}`}
           renderItem={renderOrderItem}
           contentContainerStyle={styles.listContent}
         />
