@@ -3,7 +3,7 @@
  * Connected to live Firebase Project: web-app-7be70
  */
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import * as firebaseAuth from 'firebase/auth';
+import { initializeAuth, getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -16,33 +16,30 @@ export const firebaseConfig = {
   appId: "1:651718241499:web:cce288cd13044e0853f0fe"
 };
 
-// Initialize Firebase safely
+// Initialize Firebase App singleton
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // React Native AsyncStorage persistence for Auth
-const storage = (AsyncStorage as any)?.default || AsyncStorage;
-const getReactNativePersistence = (firebaseAuth as any).getReactNativePersistence;
-
-let authInstance: any = null;
+let persistence: any = undefined;
 try {
-  if (typeof getReactNativePersistence === 'function') {
-    authInstance = firebaseAuth.initializeAuth(app, {
-      persistence: getReactNativePersistence(storage),
-    });
-  } else {
-    authInstance = firebaseAuth.initializeAuth(app);
+  // In React Native / Expo, getReactNativePersistence is bundled inside @firebase/auth/dist/rn
+  const rnAuth = require('@firebase/auth/dist/rn/index.js');
+  if (typeof rnAuth.getReactNativePersistence === 'function') {
+    persistence = rnAuth.getReactNativePersistence(AsyncStorage);
   }
+} catch (e) {
+  // Non-fatal, fallback to memory persistence
+}
+
+let authInstance: any;
+try {
+  authInstance = persistence ? initializeAuth(app, { persistence }) : initializeAuth(app);
 } catch (e: any) {
+  // If already initialized (e.g. Metro Fast Refresh), retrieve existing auth instance
   try {
-    authInstance = firebaseAuth.getAuth(app);
+    authInstance = getAuth(app);
   } catch (err: any) {
-    authInstance = {
-      currentUser: null,
-      onAuthStateChanged: (cb: any) => {
-        cb(null);
-        return () => {};
-      },
-    };
+    authInstance = initializeAuth(app);
   }
 }
 

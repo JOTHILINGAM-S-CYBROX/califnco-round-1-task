@@ -31,9 +31,27 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>('customer');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const formatAuthError = (err: any): string => {
+    const code = err?.code || '';
+    if (code.includes('email-already-in-use')) {
+      return 'This email is already registered. Please sign in instead.';
+    }
+    if (code.includes('weak-password')) {
+      return 'Password must be at least 6 characters.';
+    }
+    if (code.includes('invalid-email')) {
+      return 'Please enter a valid email address.';
+    }
+    if (code.includes('network-request-failed')) {
+      return 'Network connection issue. Please check your internet connection.';
+    }
+    return err?.message || 'Registration failed. Please try again.';
+  };
 
   const handleRegister = async () => {
     if (!name || !email || !phone || !password) {
@@ -50,7 +68,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
     try {
       await register(name.trim(), email.trim(), phone.trim(), role, password);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Registration failed. Please try again.');
+      setErrorMessage(formatAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -175,14 +193,27 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
             {/* Password */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="At least 6 characters"
-                placeholderTextColor={colors.textMuted}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
+              <View style={styles.passwordContainer}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="At least 6 characters"
+                  placeholderTextColor={colors.textMuted}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword(!showPassword)}
+                  activeOpacity={0.6}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <Text style={[styles.eyeIcon, showPassword && styles.eyeIconActive]}>
+                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* Register Action */}
@@ -338,6 +369,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
     color: colors.textPrimary,
+  },
+  passwordContainer: {
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+  },
+  passwordInput: {
+    flex: 1,
+    height: '100%',
+    fontSize: 14,
+    color: colors.textPrimary,
+    padding: 0,
+  },
+  eyeButton: {
+    paddingLeft: 8,
+    paddingVertical: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  eyeIcon: {
+    fontSize: 18,
+    opacity: 0.5,
+  },
+  eyeIconActive: {
+    opacity: 1,
   },
   primaryButton: {
     height: 48,

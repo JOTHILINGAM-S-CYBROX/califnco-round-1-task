@@ -28,8 +28,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const { login, mockLoginAsCustomer, mockLoginAsDealer } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const formatAuthError = (err: any): string => {
+    const code = err?.code || '';
+    if (code.includes('invalid-credential') || code.includes('wrong-password')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    if (code.includes('user-not-found')) {
+      return 'No account registered with this email. Please create an account.';
+    }
+    if (code.includes('too-many-requests')) {
+      return 'Too many failed login attempts. Please try again in a few minutes.';
+    }
+    if (code.includes('network-request-failed')) {
+      return 'Network connection issue. Please check your internet connection.';
+    }
+    if (code.includes('invalid-email')) {
+      return 'Please enter a valid email address.';
+    }
+    return err?.message || 'Login failed. Please verify credentials.';
+  };
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -41,7 +62,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     try {
       await login(email.trim(), password);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Login failed. Please verify credentials.');
+      setErrorMessage(formatAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -97,14 +118,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             {/* Password Field */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="••••••••"
-                placeholderTextColor={colors.textMuted}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
+              <View style={styles.passwordContainer}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="••••••••"
+                  placeholderTextColor={colors.textMuted}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword(!showPassword)}
+                  activeOpacity={0.6}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <Text style={[styles.eyeIcon, showPassword && styles.eyeIconActive]}>
+                    {showPassword ? '👁️' : '👁️‍🗨️'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* Sign In Button */}
@@ -264,6 +298,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
     color: colors.textPrimary,
+  },
+  passwordContainer: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+  },
+  passwordInput: {
+    flex: 1,
+    height: '100%',
+    fontSize: 14,
+    color: colors.textPrimary,
+    padding: 0,
+  },
+  eyeButton: {
+    paddingLeft: 8,
+    paddingVertical: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  eyeIcon: {
+    fontSize: 18,
+    opacity: 0.5,
+  },
+  eyeIconActive: {
+    opacity: 1,
   },
   primaryButton: {
     height: 48,

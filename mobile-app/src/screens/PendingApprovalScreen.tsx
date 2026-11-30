@@ -29,7 +29,7 @@ export const PendingApprovalScreen: React.FC = () => {
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
       <StatusBar style="dark" />
-      
+
       <View style={styles.container}>
         {/* Brand Header */}
         <View style={styles.header}>
@@ -56,7 +56,7 @@ export const PendingApprovalScreen: React.FC = () => {
           </View>
 
           <Text style={styles.title}>Account Under Review</Text>
-          
+
           <Text style={styles.description}>
             Welcome, <Text style={styles.highlightText}>{user?.name || 'Dealer'}</Text>! Your wholesale dealer application has been received and is being verified by the Califnco operations team.
           </Text>
@@ -69,8 +69,8 @@ export const PendingApprovalScreen: React.FC = () => {
           </View>
 
           {/* Action Buttons */}
-          <TouchableOpacity 
-            style={[styles.primaryButton, checking && styles.buttonDisabled]} 
+          <TouchableOpacity
+            style={[styles.primaryButton, checking && styles.buttonDisabled]}
             onPress={handleRefresh}
             disabled={checking}
             activeOpacity={0.8}
@@ -82,8 +82,8 @@ export const PendingApprovalScreen: React.FC = () => {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity 
-            style={styles.secondaryButton} 
+          <TouchableOpacity
+            style={styles.secondaryButton}
             onPress={logout}
             activeOpacity={0.7}
           >
