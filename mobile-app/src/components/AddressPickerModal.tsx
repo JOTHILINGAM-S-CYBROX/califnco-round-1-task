@@ -143,7 +143,7 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
             ListEmptyComponent={
               !loading && query.length >= 2 ? (
                 <Text style={styles.emptyText}>No matching locations found.</Text>
-              ) : null
+              ) : undefined
             }
             contentContainerStyle={styles.listContent}
           />

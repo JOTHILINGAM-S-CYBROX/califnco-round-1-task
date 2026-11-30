@@ -8,9 +8,9 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  StatusBar,
   ScrollView,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -43,7 +43,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+      <StatusBar style="dark" />
 
       {/* Screen Header */}
       <View style={styles.header}>
@@ -280,6 +280,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
+  },
+  statusBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
   },
   approvedBadge: {
     backgroundColor: '#D1FAE5',

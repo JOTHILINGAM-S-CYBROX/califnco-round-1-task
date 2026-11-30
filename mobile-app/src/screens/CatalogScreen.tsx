@@ -10,10 +10,10 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
-  StatusBar,
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { Product, ProductCategory } from '../types';
@@ -108,7 +108,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+      <StatusBar style="dark" />
 
       {/* Top App Header */}
       <View style={styles.topHeader}>

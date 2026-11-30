@@ -9,9 +9,9 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  StatusBar,
   ActivityIndicator,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -123,7 +123,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   if (orderPlaced) {
     return (
       <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+        <StatusBar style="dark" />
         <View style={styles.successContainer}>
           <View style={styles.successIconBadge}>
             <Text style={styles.successCheckmark}>✓</Text>
@@ -190,7 +190,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+      <StatusBar style="dark" />
 
       {/* Navigation Header */}
       <View style={styles.navBar}>

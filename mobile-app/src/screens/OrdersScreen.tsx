@@ -8,10 +8,10 @@ import {
   Text,
   FlatList,
   StyleSheet,
-  StatusBar,
   ActivityIndicator,
   TouchableOpacity,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -50,7 +50,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
 
           snapshot.forEach((doc) => {
             const data = doc.data() as Order;
-            const orderId = doc.id || data.id;
+            const orderId = doc.id || data.id || `order-${Math.random()}`;
             if (!seenIds.has(orderId)) {
               seenIds.add(orderId);
               list.push({ ...data, id: orderId });
@@ -160,7 +160,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+      <StatusBar style="dark" />
 
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Order History</Text>

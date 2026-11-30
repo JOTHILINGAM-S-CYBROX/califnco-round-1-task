@@ -11,9 +11,9 @@ import {
   ScrollView,
   FlatList,
   StyleSheet,
-  StatusBar,
   ActivityIndicator,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -76,7 +76,7 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
 
           snapshot.forEach((doc) => {
             const data = doc.data() as ServiceRequest;
-            const ticketId = doc.id || data.id;
+            const ticketId = doc.id || data.id || `srv-${Math.random()}`;
             if (!seenIds.has(ticketId)) {
               seenIds.add(ticketId);
               list.push({ ...data, id: ticketId });
@@ -179,7 +179,7 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} translucent={true} />
+      <StatusBar style="dark" />
 
       {/* Screen Header */}
       <View style={styles.header}>

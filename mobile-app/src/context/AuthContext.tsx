@@ -143,12 +143,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     setLoading(true);
     try {
-      await signOut(auth);
-      setUser(null);
+      if (auth && typeof signOut === 'function') {
+        try {
+          await signOut(auth);
+        } catch (authErr) {
+          // Ignore if user session was already cleared or using demo login
+        }
+      }
     } catch (err: any) {
-      console.warn("Logout error:", err.message);
-      setUser(null);
+      // Prevent any unhandled logout errors
     } finally {
+      setUser(null);
       setLoading(false);
     }
   };

@@ -8,9 +8,9 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity, 
-  ActivityIndicator, 
-  StatusBar 
+  ActivityIndicator 
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +28,7 @@ export const PendingApprovalScreen: React.FC = () => {
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} translucent={true} />
+      <StatusBar style="dark" />
       
       <View style={styles.container}>
         {/* Brand Header */}

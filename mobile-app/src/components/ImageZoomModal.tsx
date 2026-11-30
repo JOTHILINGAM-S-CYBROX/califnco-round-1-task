@@ -12,8 +12,8 @@ import {
   TouchableOpacity,
   ScrollView,
   Dimensions,
-  StatusBar
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
@@ -44,7 +44,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.modalOverlay, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+        <StatusBar style="light" />
 
         {/* Top Header Bar */}
         <View style={styles.headerBar}>
