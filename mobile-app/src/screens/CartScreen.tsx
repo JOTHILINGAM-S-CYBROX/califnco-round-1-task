@@ -1,0 +1,500 @@
+/**
+ * CartScreen - Shopping Cart with Wholesale Bulk Rules
+ * Displays line items, quantity adjustments, bulk threshold guidance, and savings.
+ */
+import React from 'react';
+import {
+  View,
+  Text,
+  Image,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  StatusBar,
+} from 'react-native';
+import { colors } from '../theme/colors';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
+import { CartItem } from '../types';
+
+interface CartScreenProps {
+  navigation: any;
+}
+
+export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
+  const { user } = useAuth();
+  const { items, totalAmount, totalItems, totalSavings, updateQuantity, removeFromCart, clearCart } =
+    useCart();
+
+  const isApprovedDealer = user?.role === 'dealer' && user?.isApproved;
+  const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
+
+  const renderCartItem = ({ item }: { item: CartItem }) => {
+    const { product, quantity, unitPrice, totalPrice, isBulkPricingApplied } = item;
+    const neededForWholesale = Math.max(0, product.minBulkQty - quantity);
+
+    return (
+      <View style={styles.cartCard}>
+        {/* Top Product Row */}
+        <View style={styles.itemHeader}>
+          <Image source={{ uri: product.imageUrl }} style={styles.thumbnail} />
+          
+          <View style={styles.itemInfo}>
+            <View style={styles.categoryRow}>
+              <Text style={styles.categoryBadge}>{product.category}</Text>
+              {isBulkPricingApplied && (
+                <View style={styles.wholesalePill}>
+                  <Text style={styles.wholesalePillText}>WHOLESALE RATE</Text>
+                </View>
+              )}
+            </View>
+
+            <Text style={styles.itemTitle} numberOfLines={2}>
+              {product.name}
+            </Text>
+
+            <View style={styles.priceRow}>
+              <Text style={styles.unitPriceText}>{formatINR(unitPrice)} / unit</Text>
+              {isBulkPricingApplied && (
+                <Text style={styles.strikethroughText}>
+                  {formatINR(product.retailPrice)}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
+
+        {/* Dealer Wholesale Guidance Banner */}
+        {isApprovedDealer && (
+          <View
+            style={[
+              styles.dealerThresholdBanner,
+              isBulkPricingApplied
+                ? styles.thresholdUnlocked
+                : styles.thresholdLocked,
+            ]}
+          >
+            {isBulkPricingApplied ? (
+              <Text style={styles.thresholdUnlockedText}>
+                ✓ Wholesale Volume Unlocked (Min: {product.minBulkQty} units)
+              </Text>
+            ) : (
+              <Text style={styles.thresholdLockedText}>
+                💡 Add {neededForWholesale} more unit{neededForWholesale > 1 ? 's' : ''} to unlock wholesale price of {formatINR(product.wholesalePrice)}!
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Quantity Controls & Line Item Total */}
+        <View style={styles.itemFooter}>
+          <TouchableOpacity
+            onPress={() => removeFromCart(product.id)}
+            style={styles.deleteBtn}
+          >
+            <Text style={styles.deleteBtnText}>Remove</Text>
+          </TouchableOpacity>
+
+          <View style={styles.stepperContainer}>
+            <TouchableOpacity
+              style={styles.stepperBtn}
+              onPress={() => updateQuantity(product.id, quantity - 1)}
+            >
+              <Text style={styles.stepperBtnText}>−</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.quantityText}>{quantity}</Text>
+
+            <TouchableOpacity
+              style={styles.stepperBtn}
+              onPress={() => updateQuantity(product.id, quantity + 1)}
+            >
+              <Text style={styles.stepperBtnText}>+</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.itemTotalText}>{formatINR(totalPrice)}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+
+      {/* Screen Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>Shopping Cart</Text>
+          <Text style={styles.headerSubtitle}>
+            {totalItems} item{totalItems === 1 ? '' : 's'} in your order
+          </Text>
+        </View>
+        {items.length > 0 && (
+          <TouchableOpacity onPress={clearCart} style={styles.clearBtn}>
+            <Text style={styles.clearBtnText}>Clear</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {items.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyIcon}>🛍️</Text>
+          <Text style={styles.emptyTitle}>Your cart is empty</Text>
+          <Text style={styles.emptyDescription}>
+            Explore our 55+ water purifiers, pumps, dispensers, and replacement filter spares.
+          </Text>
+          <TouchableOpacity
+            style={styles.exploreBtn}
+            onPress={() => navigation.navigate('CatalogList')}
+          >
+            <Text style={styles.exploreBtnText}>Browse 55+ Catalog</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+          <FlatList
+            data={items}
+            keyExtractor={(i) => i.product.id}
+            renderItem={renderCartItem}
+            contentContainerStyle={styles.listContent}
+          />
+
+          {/* Bottom Order Summary & Checkout Trigger */}
+          <View style={styles.summaryCard}>
+            {totalSavings > 0 && (
+              <View style={styles.savingsBanner}>
+                <Text style={styles.savingsBannerText}>
+                  🎉 You are saving {formatINR(totalSavings)} on wholesale bulk rates!
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={styles.summaryValue}>{formatINR(totalAmount)}</Text>
+            </View>
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Shipping & Delivery</Text>
+              <Text style={styles.freeShippingText}>FREE</Text>
+            </View>
+
+            <View style={[styles.summaryRow, styles.totalRow]}>
+              <Text style={styles.totalLabel}>Total Payable</Text>
+              <Text style={styles.totalValue}>{formatINR(totalAmount)}</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.checkoutBtn}
+              onPress={() => navigation.navigate('Checkout')}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.checkoutBtnText}>Proceed to Checkout</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background, // #F8FAFC
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  clearBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+  },
+  clearBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
+  listContent: {
+    padding: 16,
+    paddingBottom: 20,
+  },
+  cartCard: {
+    backgroundColor: colors.surface, // pure white #FFFFFF
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 14,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  itemHeader: {
+    flexDirection: 'row',
+  },
+  thumbnail: {
+    width: 76,
+    height: 76,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+  },
+  itemInfo: {
+    flex: 1,
+    marginLeft: 12,
+    justifyContent: 'center',
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 3,
+  },
+  categoryBadge: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  wholesalePill: {
+    backgroundColor: '#D1FAE5',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  wholesalePillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.secondaryDark,
+  },
+  itemTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  unitPriceText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  strikethroughText: {
+    fontSize: 12,
+    color: colors.textMuted,
+    textDecorationLine: 'line-through',
+  },
+  dealerThresholdBanner: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+  thresholdUnlocked: {
+    backgroundColor: '#ECFDF5',
+  },
+  thresholdUnlockedText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#059669',
+  },
+  thresholdLocked: {
+    backgroundColor: '#FFFBEB',
+  },
+  thresholdLockedText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#D97706',
+  },
+  itemFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  deleteBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  deleteBtnText: {
+    fontSize: 12,
+    color: '#EF4444',
+    fontWeight: '600',
+  },
+  stepperContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  stepperBtn: {
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepperBtnText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  quantityText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    paddingHorizontal: 12,
+  },
+  itemTotalText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 30,
+  },
+  emptyIcon: {
+    fontSize: 54,
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  emptyDescription: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  exploreBtn: {
+    backgroundColor: colors.primary, // sky-600 #0284C7
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  exploreBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryCard: {
+    backgroundColor: colors.surface,
+    padding: 18,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  savingsBanner: {
+    backgroundColor: '#D1FAE5',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  savingsBannerText: {
+    color: '#059669',
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  summaryLabel: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  summaryValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  freeShippingText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#10B981',
+  },
+  totalRow: {
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 10,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  totalLabel: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  totalValue: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.primary, // sky-600 #0284C7
+  },
+  checkoutBtn: {
+    backgroundColor: colors.primary,
+    height: 50,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkoutBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});
+
+export default CartScreen;

@@ -7,7 +7,7 @@ This roadmap defines the vertical slice delivery for the Califnco Water Purifier
 ## Phases
 
 - [x] **Phase 1: Foundation, Firebase Backend & 55-Product Seed Script** - Monorepo architecture, shared Firebase schemas, light design system tokens, and 55-product database seeder.
-- [ ] **Phase 2: Mobile Application (Customer & Dealer E-Commerce, Lightbox, Checkout & Service Desk)** - Complete Expo React Native app with role-based pricing, image zoom modal, OSM geocoding, Razorpay test payment, automated dual alerts, and service booking.
+- [x] **Phase 2: Mobile Application (Customer & Dealer E-Commerce, Lightbox, Checkout & Service Desk)** - Complete Expo React Native app with role-based pricing, image zoom modal, OSM geocoding, Razorpay test payment, automated dual alerts, and service booking.
 - [ ] **Phase 3: Admin Web Dashboard & Real-Time Operations Portal** - Next.js (App Router + Tailwind CSS) portal for live order tracking, one-click dealer approval/rejection toggle, and service desk management.
 
 ## Phase Details
@@ -42,9 +42,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01: Implement mobile navigation, role-based screens (Customer, Dealer Pending Approval), product catalog tabs, and image zoom lightbox modal.
-- [ ] 02-02: Build cart state, OpenStreetMap Nominatim address picker, and Razorpay Test Mode checkout integration.
-- [ ] 02-03: Implement automated alerts (EmailJS + TextBee), order history tracking, and service booking desk.
+- [x] 02-01: Implement mobile navigation, role-based screens (Customer, Dealer Pending Approval), product catalog tabs, and image zoom lightbox modal.
+- [x] 02-02: Build cart state, OpenStreetMap Nominatim address picker, and Razorpay Test Mode checkout integration.
+- [x] 02-03: Implement automated alerts (EmailJS + TextBee), order history tracking, and service booking desk.
 
 ### Phase 3: Admin Web Dashboard & Real-Time Operations Portal
 **Goal**: Build the Next.js (App Router + Tailwind CSS) Admin Panel with real-time Firestore `onSnapshot` subscriptions to fulfill orders, approve or reject wholesale dealers, and triage customer service tickets.
@@ -70,5 +70,5 @@ Phases execute in numeric order: 1 → 2 → 3
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation, Firebase Backend & 55-Product Seed Script | 2/2 | Complete | 2026-11-30 |
-| 2. Mobile Application (Customer & Dealer E-Commerce, Lightbox, Checkout & Service Desk) | 0/3 | Not started | - |
+| 2. Mobile Application (Customer & Dealer E-Commerce, Lightbox, Checkout & Service Desk) | 3/3 | Complete | 2026-11-30 |
 | 3. Admin Web Dashboard & Real-Time Operations Portal | 0/2 | Not started | - |

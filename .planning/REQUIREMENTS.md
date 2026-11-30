@@ -26,20 +26,20 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Product Catalog & Inspection
 
-- [ ] **PROD-01**: User can browse the 55+ product catalog filtered by category tabs ("Purifiers", "Dispensers", "Pumps", "Filters", "Spares") and search query.
-- [ ] **PROD-02**: Customers see retail prices; verified dealers (`isApproved: true`) see discounted wholesale pricing with minimum bulk quantity indicators.
-- [ ] **PROD-03**: User can tap product images to open an interactive pinch-to-zoom image lightbox modal.
+- [x] **PROD-01**: User can browse the 55+ product catalog filtered by category tabs ("Purifiers", "Dispensers", "Pumps", "Filters", "Spares") and search query.
+- [x] **PROD-02**: Customers see retail prices; verified dealers (`isApproved: true`) see discounted wholesale pricing with minimum bulk quantity indicators.
+- [x] **PROD-03**: User can tap product images to open an interactive pinch-to-zoom image lightbox modal.
 
 ### Cart, Geocoding & Payment Checkout
 
-- [ ] **CART-01**: User can add items to cart, adjust quantities, and dealers are enforced/guided to meet `minBulkQty` wholesale requirements.
-- [ ] **CART-02**: User can search and select delivery address using OpenStreetMap Nominatim with address text and lat/lng coordinates capture.
-- [ ] **CART-03**: User can complete checkout via Razorpay Test Mode with payment verification, writing orders to Firestore with initial status "Pending".
+- [x] **CART-01**: User can add items to cart, adjust quantities, and dealers are enforced/guided to meet `minBulkQty` wholesale requirements.
+- [x] **CART-02**: User can search and select delivery address using OpenStreetMap Nominatim with address text and lat/lng coordinates capture.
+- [x] **CART-03**: User can complete checkout via Razorpay Test Mode with payment verification, writing orders to Firestore with initial status "Pending".
 
 ### Service Desk & Field Requests
 
-- [ ] **SERV-01**: Customer can submit water purifier maintenance, repair, or filter replacement requests specifying product name, issue type, and preferred date.
-- [ ] **SERV-02**: Customer can monitor the real-time status of their submitted service requests.
+- [x] **SERV-01**: Customer can submit water purifier maintenance, repair, or filter replacement requests specifying product name, issue type, and preferred date.
+- [x] **SERV-02**: Customer can monitor the real-time status of their submitted service requests.
 
 ### Operations Desk (Admin Web Portal)
 
@@ -49,8 +49,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Automated Notifications
 
-- [ ] **NOTIF-01**: Order confirmation email automatically triggered to customer via EmailJS upon successful checkout.
-- [ ] **NOTIF-02**: Automated SMS alerts dispatched to customer and admin via TextBee API upon order placement and status updates.
+- [x] **NOTIF-01**: Order confirmation email automatically triggered to customer via EmailJS upon successful checkout.
+- [x] **NOTIF-02**: Automated SMS alerts dispatched to customer and admin via TextBee API upon order placement and status updates.
 
 ## v2 Requirements
 
@@ -91,16 +91,16 @@ Which phases cover which requirements.
 | AUTH-01 | Phase 1 | Complete |
 | AUTH-02 | Phase 1 | Complete |
 | AUTH-03 | Phase 1 | Complete |
-| PROD-01 | Phase 2 | Pending |
-| PROD-02 | Phase 2 | Pending |
-| PROD-03 | Phase 2 | Pending |
-| CART-01 | Phase 2 | Pending |
-| CART-02 | Phase 2 | Pending |
-| CART-03 | Phase 2 | Pending |
-| SERV-01 | Phase 2 | Pending |
-| SERV-02 | Phase 2 | Pending |
-| NOTIF-01 | Phase 2 | Pending |
-| NOTIF-02 | Phase 2 | Pending |
+| PROD-01 | Phase 2 | Complete |
+| PROD-02 | Phase 2 | Complete |
+| PROD-03 | Phase 2 | Complete |
+| CART-01 | Phase 2 | Complete |
+| CART-02 | Phase 2 | Complete |
+| CART-03 | Phase 2 | Complete |
+| SERV-01 | Phase 2 | Complete |
+| SERV-02 | Phase 2 | Complete |
+| NOTIF-01 | Phase 2 | Complete |
+| NOTIF-02 | Phase 2 | Complete |
 | ADMIN-01 | Phase 3 | Pending |
 | ADMIN-02 | Phase 3 | Pending |
 | ADMIN-03 | Phase 3 | Pending |

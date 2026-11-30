@@ -1,0 +1,992 @@
+[
+  {
+    "id": "purifier-01",
+    "name": "Califnco Grand Plus RO+UV+UF+TDS Water Purifier",
+    "category": "Purifiers",
+    "retailPrice": 14999,
+    "wholesalePrice": 9499,
+    "minBulkQty": 3,
+    "stock": 45,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Multi-stage RO+UV+UF purification with Active Copper and Mineral Boost technology. 12-liter storage capacity suitable for borewell and municipal water up to 2000 TDS.",
+    "specifications": {
+      "Purification Capacity": "15 L/hr",
+      "Storage Capacity": "12 Liters",
+      "TDS Reduction": "Up to 90%",
+      "Mounting": "Wall Mount / Tabletop"
+    }
+  },
+  {
+    "id": "purifier-02",
+    "name": "Califnco Mineral Pro Alkaline RO System",
+    "category": "Purifiers",
+    "retailPrice": 16499,
+    "wholesalePrice": 10999,
+    "minBulkQty": 3,
+    "stock": 38,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Maintains optimal pH 8.5+ with essential minerals like Calcium and Magnesium. Features automated auto-flush membrane cleaning.",
+    "specifications": {
+      "Purification Capacity": "18 L/hr",
+      "Storage Capacity": "10 Liters",
+      "pH Range": "8.0 - 9.0 Alkaline",
+      "Membrane": "80 GPD Vontron"
+    }
+  },
+  {
+    "id": "purifier-03",
+    "name": "Califnco Copper Maxx RO+UV Purifier",
+    "category": "Purifiers",
+    "retailPrice": 13999,
+    "wholesalePrice": 8999,
+    "minBulkQty": 4,
+    "stock": 50,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Infuses 99.9% pure copper ions in every glass of water. Boosts immunity and aids digestion while eliminating dissolved chemical impurities.",
+    "specifications": {
+      "Purification Capacity": "15 L/hr",
+      "Storage Capacity": "9 Liters",
+      "Infusion": "Copper + Zinc Mineral Cartridge",
+      "Power Rating": "36W"
+    }
+  },
+  {
+    "id": "purifier-04",
+    "name": "Califnco Under-Sink HydroSmart RO System",
+    "category": "Purifiers",
+    "retailPrice": 18999,
+    "wholesalePrice": 12499,
+    "minBulkQty": 2,
+    "stock": 25,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "Space-saving under-the-counter water purifier with an elegant goose-neck brushed stainless steel faucet and 10L pressurized food-grade tank.",
+    "specifications": {
+      "Purification Capacity": "20 L/hr",
+      "Tank": "10L Hydrostatic Tank",
+      "Installation": "Under-counter / Modular Kitchen",
+      "Faucet": "SS304 Goose-neck"
+    }
+  },
+  {
+    "id": "purifier-05",
+    "name": "Califnco Commercial 25 LPH RO Plant",
+    "category": "Purifiers",
+    "retailPrice": 24999,
+    "wholesalePrice": 16999,
+    "minBulkQty": 2,
+    "stock": 20,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Heavy-duty 25 liters-per-hour dual membrane RO system designed for clinics, boutique offices, and restaurants.",
+    "specifications": {
+      "Capacity": "25 Liters/Hour",
+      "Membranes": "Dual 100 GPD Filmtec",
+      "Pump": "150 GPD Heavy Booster Pump",
+      "Skid": "Powder Coated MS Frame"
+    }
+  },
+  {
+    "id": "purifier-06",
+    "name": "Califnco Commercial 50 LPH RO Plant",
+    "category": "Purifiers",
+    "retailPrice": 38999,
+    "wholesalePrice": 27499,
+    "minBulkQty": 1,
+    "stock": 15,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "High-volume commercial water purification plant for schools, colleges, and small manufacturing facilities with auto cut-off panel.",
+    "specifications": {
+      "Capacity": "50 Liters/Hour",
+      "Membranes": "2 x 300 GPD Commercial Membranes",
+      "Pump": "300 GPD Rotoflow Booster Pump",
+      "Instrumentation": "Rotameter & Pressure Gauges"
+    }
+  },
+  {
+    "id": "purifier-07",
+    "name": "Califnco Industrial 100 LPH RO Plant",
+    "category": "Purifiers",
+    "retailPrice": 62999,
+    "wholesalePrice": 46999,
+    "minBulkQty": 1,
+    "stock": 8,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80",
+    "description": "Stainless steel framed 100 LPH industrial purifier with sand filter, carbon column, anti-scalant dosing system, and high-pressure vertical multistage pump.",
+    "specifications": {
+      "Capacity": "100 Liters/Hour",
+      "Frame": "SS-304 Skid",
+      "Pump": "CRI High Pressure Vertical Pump",
+      "TDS Handling": "Up to 3500 PPM"
+    }
+  },
+  {
+    "id": "purifier-08",
+    "name": "Califnco EcoSmart UV+UF Purifier (Non-RO)",
+    "category": "Purifiers",
+    "retailPrice": 8499,
+    "wholesalePrice": 5699,
+    "minBulkQty": 5,
+    "stock": 60,
+    "rating": 4.6,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Zero water wastage UV+UF purifier tailored for municipal and low-TDS tap water supply (<200 TDS). Retains natural sweet taste without wasting rejected water.",
+    "specifications": {
+      "Purification": "Sediment + Carbon + UV + UF",
+      "Water Recovery": "100% Zero Wastage",
+      "Capacity": "60 L/hr (Direct flow)",
+      "Storage": "8 Liters"
+    }
+  },
+  {
+    "id": "purifier-09",
+    "name": "Califnco AquaSlim Compact RO",
+    "category": "Purifiers",
+    "retailPrice": 11999,
+    "wholesalePrice": 7999,
+    "minBulkQty": 4,
+    "stock": 42,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Slim profile 14cm depth wall-mounted RO purifier ideal for compact urban kitchens. Includes transparent water level indicator.",
+    "specifications": {
+      "Depth": "14 cm Ultra Slim",
+      "Storage": "7 Liters",
+      "Filtration Stages": "6 Stages",
+      "Mounting": "Wall Mount"
+    }
+  },
+  {
+    "id": "purifier-10",
+    "name": "Califnco IoT Smart Pure RO System",
+    "category": "Purifiers",
+    "retailPrice": 19999,
+    "wholesalePrice": 13999,
+    "minBulkQty": 3,
+    "stock": 30,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Smart WiFi-connected purifier featuring digital display with real-time input/output TDS monitoring, filter life percentage, and leak alarm.",
+    "specifications": {
+      "Connectivity": "WiFi / BLE Status Sync",
+      "Sensors": "Dual In/Out TDS Probes",
+      "Display": "Digital OLED Panel",
+      "Storage": "10 Liters"
+    }
+  },
+  {
+    "id": "purifier-11",
+    "name": "Califnco Gravity Tabletop Purifier (Non-Electric)",
+    "category": "Purifiers",
+    "retailPrice": 3499,
+    "wholesalePrice": 2199,
+    "minBulkQty": 8,
+    "stock": 70,
+    "rating": 4.5,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "Non-electric gravity-fed water purifier with micro-porous ceramic candle and hollow fiber UF membrane. 18L dual-chamber capacity.",
+    "specifications": {
+      "Operation": "Non-electric Gravity Flow",
+      "Total Capacity": "18 Liters (9L Raw + 9L Pure)",
+      "Filters": "Ceramic Disk + UF Cartridge",
+      "Material": "BPA Free Food Grade ABS"
+    }
+  },
+  {
+    "id": "purifier-12",
+    "name": "Califnco Heavy Metals RO+Biflow Shield",
+    "category": "Purifiers",
+    "retailPrice": 17499,
+    "wholesalePrice": 11499,
+    "minBulkQty": 3,
+    "stock": 25,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Engineered for high arsenic, fluoride, and heavy metal ground water zones with specialized ion-exchange resin filters and 90 GPD high-rejection membrane.",
+    "specifications": {
+      "Arsenic Removal": "Up to 98%",
+      "Fluoride Shield": "Chemi-Sorb Resin",
+      "Membrane": "90 GPD Dow Filmtec",
+      "Storage": "10 Liters"
+    }
+  },
+  {
+    "id": "purifier-13",
+    "name": "Califnco Prime Matte Black Edition RO",
+    "category": "Purifiers",
+    "retailPrice": 15999,
+    "wholesalePrice": 10499,
+    "minBulkQty": 3,
+    "stock": 35,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Premium scratch-resistant matte black finish with copper tap dispensing. A statement appliance for modern architect-designed kitchens.",
+    "specifications": {
+      "Finish": "Anti-fingerprint Matte Black",
+      "Tap": "Pure Copper Dispensing Valve",
+      "Stages": "7-Stage RO+UV+UF+Alkaline",
+      "Storage": "9.5 Liters"
+    }
+  },
+  {
+    "id": "purifier-14",
+    "name": "Califnco Dual-Source Hybrid Purifier",
+    "category": "Purifiers",
+    "retailPrice": 18499,
+    "wholesalePrice": 11999,
+    "minBulkQty": 3,
+    "stock": 28,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Intelligent automated selector switches between RO mode (for borewell/high TDS) and UV mode (for municipal tanker/low TDS), maximizing filter longevity.",
+    "specifications": {
+      "Automation": "Auto-Sensing TDS Switcher",
+      "Efficiency": "Conserves up to 60% water in UV mode",
+      "Capacity": "20 L/hr",
+      "Storage": "11 Liters"
+    }
+  },
+  {
+    "id": "purifier-15",
+    "name": "Califnco High-Flow Tankless Direct RO",
+    "category": "Purifiers",
+    "retailPrice": 22999,
+    "wholesalePrice": 15499,
+    "minBulkQty": 2,
+    "stock": 18,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Tankless direct-dispensing RO purifier powered by a 600 GPD high-flux membrane delivering instantaneous 1.8 Liters per minute fresh flow without stagnant tank storage.",
+    "specifications": {
+      "Flow Rate": "1.8 L/min Instantaneous",
+      "Membrane": "600 GPD High-Flux",
+      "Dimensions": "38 x 14 x 42 cm Ultra Compact",
+      "Wastewater Ratio": "1.5:1 Low Waste"
+    }
+  },
+  {
+    "id": "dispenser-01",
+    "name": "Califnco Hot & Cold RO Purified Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 26999,
+    "wholesalePrice": 18499,
+    "minBulkQty": 2,
+    "stock": 22,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "Floor-standing commercial water dispenser with built-in 5-stage RO system. Delivers instant boiling water (90°C) for tea/coffee and chilled water (8°C).",
+    "specifications": {
+      "Hot Tank": "2.5 Liters (Heating: 500W)",
+      "Cold Tank": "3.5 Liters (Compressor Cooling: 120W)",
+      "Purification": "Inbuilt 75 GPD RO System",
+      "Child Lock": "Hot tap safety lock"
+    }
+  },
+  {
+    "id": "dispenser-02",
+    "name": "Califnco Tabletop Hot/Normal/Cold Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 14499,
+    "wholesalePrice": 9999,
+    "minBulkQty": 3,
+    "stock": 35,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Compact countertop water dispenser compatible with standard 20L jars or direct RO connection. High-efficiency compressor cooling.",
+    "specifications": {
+      "Placement": "Desktop / Countertop",
+      "Taps": "3 Taps (Hot, Normal, Cold)",
+      "Cooling Type": "Compressor Cooling",
+      "Body": "ABS Front with Metallic Side Panels"
+    }
+  },
+  {
+    "id": "dispenser-03",
+    "name": "Califnco Floor-Standing 3-Tap Cooling Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 18999,
+    "wholesalePrice": 12999,
+    "minBulkQty": 2,
+    "stock": 30,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Full-height standing water dispenser with lower storage refrigerator cabinet (16 Liters) to keep snacks and beverage cans cold.",
+    "specifications": {
+      "Lower Cabinet": "16L Refrigerated Mini Compartment",
+      "Cooling Capacity": "3.0 Liters/hr",
+      "Heating Capacity": "5.0 Liters/hr",
+      "Refrigerant": "Eco-friendly R134a"
+    }
+  },
+  {
+    "id": "dispenser-04",
+    "name": "Califnco Bottom-Loading Jar Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 19499,
+    "wholesalePrice": 13499,
+    "minBulkQty": 2,
+    "stock": 28,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Ergonomic bottom-loading dispenser eliminates heavy jar lifting. Conceals 20L water bottle inside the lower enclosure with automatic suction pump.",
+    "specifications": {
+      "Loading Type": "Bottom Door Jar Loading",
+      "Suction Pump": "Stainless Steel Food-Grade Straw",
+      "Indicators": "Low Water LED Warning",
+      "Taps": "Push-Button Dispensing"
+    }
+  },
+  {
+    "id": "dispenser-05",
+    "name": "Califnco Stainless Steel SS304 Industrial Water Cooler (40/80L)",
+    "category": "Dispensers",
+    "retailPrice": 34999,
+    "wholesalePrice": 24999,
+    "minBulkQty": 1,
+    "stock": 14,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80",
+    "description": "All SS304 grade commercial drinking water cooler for factories, temples, and marriage halls with twin faucets and heavy drip tray.",
+    "specifications": {
+      "Storage": "80 Liters Stainless Steel Tank",
+      "Cooling Rate": "40 Liters/Hour",
+      "Faucets": "2 Heavy Brass Chrome-Plated Taps",
+      "Body Material": "Full Stainless Steel 304 Grade"
+    }
+  },
+  {
+    "id": "dispenser-06",
+    "name": "Califnco Touchless Infrared Sensor Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 22499,
+    "wholesalePrice": 15499,
+    "minBulkQty": 2,
+    "stock": 20,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Hygienic hands-free water dispenser with dual infrared sensors for contactless dispensing in hospitals and modern corporate offices.",
+    "specifications": {
+      "Sensors": "Dual IR Proximity Sensors",
+      "Dispensing": "Contactless Motion Activation",
+      "Purification": "Inbuilt UV Chamber in Dispense Line",
+      "Safety": "15-second automatic cutoff"
+    }
+  },
+  {
+    "id": "dispenser-07",
+    "name": "Califnco Direct POU Chiller Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 17999,
+    "wholesalePrice": 11999,
+    "minBulkQty": 3,
+    "stock": 25,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "Point-of-Use water chiller connecting directly to municipal or RO output. Delivers continuous crisp cold water without jar handling.",
+    "specifications": {
+      "Inlet": "1/4 Inch Push-fit RO Direct Connect",
+      "Cooling Rate": "5 L/hr",
+      "Reservoir": "Stainless Steel 3.2L Cold Tank",
+      "Controls": "Adjustable Thermostat Dial"
+    }
+  },
+  {
+    "id": "dispenser-08",
+    "name": "Califnco High-Capacity SS Cooler 100/150L",
+    "category": "Dispensers",
+    "retailPrice": 47999,
+    "wholesalePrice": 34999,
+    "minBulkQty": 1,
+    "stock": 10,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Heavy commercial water cooler with 3 faucets, Copeland compressor, and double insulation for university campuses and rail hubs.",
+    "specifications": {
+      "Storage": "150 Liters SS304",
+      "Cooling Rate": "100 Liters/Hour",
+      "Compressor": "Emerson / Copeland High BTU",
+      "Taps": "3 Chrome Plated Brass Push Taps"
+    }
+  },
+  {
+    "id": "dispenser-09",
+    "name": "Califnco Eco Normal & Cold Jar Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 9999,
+    "wholesalePrice": 6799,
+    "minBulkQty": 4,
+    "stock": 40,
+    "rating": 4.6,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Budget-friendly dual-tap water dispenser providing ambient and cold water with electronic semiconductor cooling mechanism.",
+    "specifications": {
+      "Cooling Tech": "Semiconductor Peltier Electric Cooling",
+      "Power Consumption": "70W Low Energy",
+      "Taps": "2 Taps (Ambient, Cold)",
+      "Jar Compatibility": "10L, 15L, 20L Bottles"
+    }
+  },
+  {
+    "id": "dispenser-10",
+    "name": "Califnco Executive Sparkling & Chilled RO Dispenser",
+    "category": "Dispensers",
+    "retailPrice": 32999,
+    "wholesalePrice": 22999,
+    "minBulkQty": 2,
+    "stock": 12,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Executive boardroom dispenser delivering chilled still, hot, and optional carbonated sparkling purified water with CO2 cylinder bracket.",
+    "specifications": {
+      "Modes": "Hot, Chilled Still, Sparkling CO2",
+      "Filter System": "4-Stage Quick-Change Bayonet",
+      "Body": "Brushed Aluminium and Black Glass",
+      "Display": "Digital Capacitive Touch Panel"
+    }
+  },
+  {
+    "id": "pump-01",
+    "name": "Califnco 75 GPD RO Booster Pump 24V",
+    "category": "Pumps",
+    "retailPrice": 2199,
+    "wholesalePrice": 1399,
+    "minBulkQty": 6,
+    "stock": 85,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "High-torque 24V DC booster pump providing consistent 125 PSI operating pressure for domestic 75 GPD RO membranes. 100% pure copper winding.",
+    "specifications": {
+      "Voltage": "24V DC (1.2A)",
+      "Max Pressure": "130 PSI",
+      "Flow at 80 PSI": "0.95 LPM",
+      "Winding": "Class F Copper Wire"
+    }
+  },
+  {
+    "id": "pump-02",
+    "name": "Califnco 100 GPD Heavy-Duty RO Pump 24V",
+    "category": "Pumps",
+    "retailPrice": 2599,
+    "wholesalePrice": 1699,
+    "minBulkQty": 6,
+    "stock": 90,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Heavy-duty 100 GPD booster pump with sealed vibration-dampening rubber feet. Delivers high flow rate even in zero-inlet-pressure scenarios.",
+    "specifications": {
+      "Voltage": "24V DC (1.6A)",
+      "Max Pressure": "140 PSI",
+      "Flow at 80 PSI": "1.3 LPM",
+      "Ports": "3/8 Inch FNPT"
+    }
+  },
+  {
+    "id": "pump-03",
+    "name": "Califnco 150 GPD Commercial Booster Pump 36V",
+    "category": "Pumps",
+    "retailPrice": 3499,
+    "wholesalePrice": 2299,
+    "minBulkQty": 4,
+    "stock": 45,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80",
+    "description": "36V commercial booster pump engineered for dual membrane 25 LPH commercial RO systems. Resists heat buildup during extended continuous duty.",
+    "specifications": {
+      "Voltage": "36V DC (2.0A)",
+      "Max Pressure": "150 PSI",
+      "Flow at 80 PSI": "1.9 LPM",
+      "Duty Cycle": "Continuous"
+    }
+  },
+  {
+    "id": "pump-04",
+    "name": "Califnco Self-Priming Low-Pressure Suction Pump",
+    "category": "Pumps",
+    "retailPrice": 2799,
+    "wholesalePrice": 1849,
+    "minBulkQty": 5,
+    "stock": 50,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Suction-capable self-priming diaphragm pump designed for homes with underground sump or low-height loft tanks where inlet pressure is zero.",
+    "specifications": {
+      "Suction Lift": "Up to 2 Meters",
+      "Voltage": "24V DC (1.5A)",
+      "Diaphragm": "Santoprene High Fatigue Life",
+      "Valves": "EPDM Chem-Resistant"
+    }
+  },
+  {
+    "id": "pump-05",
+    "name": "Califnco 300 GPD Commercial High-Flow Pump 48V",
+    "category": "Pumps",
+    "retailPrice": 5999,
+    "wholesalePrice": 3999,
+    "minBulkQty": 2,
+    "stock": 30,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Heavy commercial diaphragm pump capable of powering 50 LPH commercial water plants. High-grade bearings ensure whisper-quiet operation under 50 dB.",
+    "specifications": {
+      "Voltage": "48V DC (2.8A)",
+      "Max Pressure": "160 PSI",
+      "Open Flow": "3.5 LPM",
+      "Noise Level": "< 48 dB at 1m"
+    }
+  },
+  {
+    "id": "pump-06",
+    "name": "Califnco 50 GPD Economy Domestic Pump",
+    "category": "Pumps",
+    "retailPrice": 1799,
+    "wholesalePrice": 1149,
+    "minBulkQty": 8,
+    "stock": 95,
+    "rating": 4.6,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Cost-effective 24V booster pump for standard 50-75 GPD replacement in domestic RO purifiers.",
+    "specifications": {
+      "Voltage": "24V DC (1.0A)",
+      "Max Pressure": "115 PSI",
+      "Flow Rate": "0.75 LPM",
+      "Weight": "1.7 kg"
+    }
+  },
+  {
+    "id": "pump-07",
+    "name": "Califnco High-Pressure Rotary Vane Pump (Brass)",
+    "category": "Pumps",
+    "retailPrice": 8499,
+    "wholesalePrice": 5999,
+    "minBulkQty": 2,
+    "stock": 18,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80",
+    "description": "Positive displacement rotary vane brass pump for espresso machines, commercial RO pre-filtration, and car wash RO stations.",
+    "specifications": {
+      "Flow": "200 to 400 LPH",
+      "Body Material": "Forged Brass",
+      "Operating Pressure": "Up to 14 Bar (200 PSI)",
+      "Mounting": "Clamp-on Motor Flange"
+    }
+  },
+  {
+    "id": "pump-08",
+    "name": "Califnco 600 GPD Tankless RO Booster Pump",
+    "category": "Pumps",
+    "retailPrice": 7299,
+    "wholesalePrice": 4899,
+    "minBulkQty": 2,
+    "stock": 22,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Ultra high-flow diaphragm pump tailored for modern tankless direct-drinking systems. Provides instant water flow on demand without pressure tank.",
+    "specifications": {
+      "Voltage": "24V DC (4.5A)",
+      "Flow Rate": "2.2 LPM at 70 PSI",
+      "Protection": "Thermal Overload Auto Cut-off",
+      "Fitting": "Quick Connect 3/8 Inch"
+    }
+  },
+  {
+    "id": "pump-09",
+    "name": "Califnco QuietDrive Magnetic Induction RO Pump",
+    "category": "Pumps",
+    "retailPrice": 3199,
+    "wholesalePrice": 2099,
+    "minBulkQty": 4,
+    "stock": 40,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Brushless magnetic-drive induction pump with zero mechanical brush wear. Extends pump lifespan to over 6,000 running hours.",
+    "specifications": {
+      "Motor Type": "Brushless DC (BLDC)",
+      "Lifespan": "> 6000 Operating Hours",
+      "Voltage": "24V DC",
+      "Power": "28W"
+    }
+  },
+  {
+    "id": "pump-10",
+    "name": "Califnco Industrial Vertical Multistage Pump 1HP SS",
+    "category": "Pumps",
+    "retailPrice": 18999,
+    "wholesalePrice": 13999,
+    "minBulkQty": 1,
+    "stock": 12,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80",
+    "description": "1 HP 230V vertical multistage centrifugal stainless steel pump for commercial 100/250 LPH RO purification systems with high head delivery.",
+    "specifications": {
+      "Power": "1.0 HP (0.75 kW) 230V Single Phase",
+      "Stages": "8 Impeller Stages (SS-304)",
+      "Head Range": "45 - 80 Meters",
+      "Discharge": "1 Inch BSP"
+    }
+  },
+  {
+    "id": "filter-01",
+    "name": "Califnco 5-Micron Spun Sediment Pre-Filter Cartridge (Pack of 4)",
+    "category": "Filters",
+    "retailPrice": 499,
+    "wholesalePrice": 220,
+    "minBulkQty": 10,
+    "stock": 250,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "High-density 10-inch spun polypropylene sediment filters. Traps sand, silt, rust, and visible suspended particles before water enters the RO machine.",
+    "specifications": {
+      "Micron Rating": "5 Micron",
+      "Length": "10 Inch Standard",
+      "Material": "100% Virgin Polypropylene",
+      "Operating Temp": "4°C - 52°C"
+    }
+  },
+  {
+    "id": "filter-02",
+    "name": "Califnco Granular Activated Carbon (GAC) Filter 10 Inch",
+    "category": "Filters",
+    "retailPrice": 399,
+    "wholesalePrice": 180,
+    "minBulkQty": 10,
+    "stock": 180,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Premium coconut shell activated carbon cartridge. Absorbs chlorine, volatile organic compounds (VOCs), pesticides, and bad chemical odor.",
+    "specifications": {
+      "Iodine Value": "1100 IV High Activity",
+      "Carbon Source": "100% Coconut Shell",
+      "Length": "10 Inch Standard",
+      "Lifespan": "6 Months / 6000 Liters"
+    }
+  },
+  {
+    "id": "filter-03",
+    "name": "Califnco Extruded Carbon Block (CTO) Filter 10 Inch",
+    "category": "Filters",
+    "retailPrice": 449,
+    "wholesalePrice": 210,
+    "minBulkQty": 10,
+    "stock": 190,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Solid extruded carbon block filter with fine 5-micron porosity. Dual function: particulate filtration and deep chemical polishing.",
+    "specifications": {
+      "Carbon Type": "Extruded Solid Block",
+      "Pore Size": "5 Micron",
+      "Length": "10 Inch",
+      "Pressure Drop": "< 3 PSI"
+    }
+  },
+  {
+    "id": "filter-04",
+    "name": "Califnco 80 GPD High-Rejection RO Membrane",
+    "category": "Filters",
+    "retailPrice": 1499,
+    "wholesalePrice": 820,
+    "minBulkQty": 6,
+    "stock": 140,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "Thin-film composite (TFC) RO membrane with 0.0001-micron pore size. Removes heavy metals, fluoride, pesticides, and up to 96% dissolved salts.",
+    "specifications": {
+      "Flow Capacity": "80 Gallons Per Day (12 LPH)",
+      "Salt Rejection": "96% Stable",
+      "Max Raw TDS": "2500 PPM",
+      "Sheet Material": "Polyamide TFC Sheet"
+    }
+  },
+  {
+    "id": "filter-05",
+    "name": "Califnco 100 GPD Dow Filmtec Original RO Membrane",
+    "category": "Filters",
+    "retailPrice": 1999,
+    "wholesalePrice": 1150,
+    "minBulkQty": 5,
+    "stock": 110,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "Original Filmtec material 100 GPD membrane for hard borewell water up to 3000 TDS. High tolerance to fouling and scale buildup.",
+    "specifications": {
+      "Capacity": "100 GPD (15-16 LPH)",
+      "TDS Range": "Up to 3000 PPM",
+      "Recovery": "Up to 35%",
+      "Certification": "NSF/ANSI Standard 58"
+    }
+  },
+  {
+    "id": "filter-06",
+    "name": "Califnco Biocera Alkaline Antioxidant Mineral Cartridge",
+    "category": "Filters",
+    "retailPrice": 899,
+    "wholesalePrice": 460,
+    "minBulkQty": 8,
+    "stock": 160,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "Adds calcium, magnesium, and potassium back into purified water. Increases pH to 8.5+ and infuses negative ORP for antioxidant benefits.",
+    "specifications": {
+      "pH Range": "8.0 - 9.5",
+      "ORP": "-100 to -200 mV (Antioxidant)",
+      "Inlet/Outlet": "1/4 Inch Push-fit",
+      "Lifespan": "12 Months / 8000 Liters"
+    }
+  },
+  {
+    "id": "filter-07",
+    "name": "Califnco Active Copper + Zinc Post-Carbon Filter",
+    "category": "Filters",
+    "retailPrice": 799,
+    "wholesalePrice": 390,
+    "minBulkQty": 8,
+    "stock": 130,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80",
+    "description": "Post-carbon inline polisher infused with pure copper and zinc granules. Imparts a sweet, natural spring-water taste while inhibiting bacterial growth.",
+    "specifications": {
+      "Media": "Coconut Carbon + Copper & Zinc Spheres",
+      "Function": "Antibacterial + Mineral Infusion",
+      "Length": "10 Inch Inline",
+      "Fitting": "1/4 Inch Quick Connect"
+    }
+  },
+  {
+    "id": "filter-08",
+    "name": "Califnco Hollow Fiber Ultrafiltration (UF) Membrane 0.01 Micron",
+    "category": "Filters",
+    "retailPrice": 699,
+    "wholesalePrice": 340,
+    "minBulkQty": 8,
+    "stock": 150,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1564419320461-6870880221ad?w=800&auto=format&fit=crop&q=80",
+    "description": "0.01-micron hollow fiber UF membrane removes bacteria, cysts, and microscopic particulate matter without stripping natural dissolved salts.",
+    "specifications": {
+      "Pore Size": "0.01 Micron",
+      "Fiber Type": "Hydrophilic PVDF Hollow Fiber",
+      "Max Pressure": "60 PSI",
+      "Flushable": "Yes, manual flush supported"
+    }
+  },
+  {
+    "id": "filter-09",
+    "name": "Califnco 11W Philips UV Disinfection Lamp & Quartz Chamber",
+    "category": "Filters",
+    "retailPrice": 999,
+    "wholesalePrice": 520,
+    "minBulkQty": 6,
+    "stock": 120,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "11W germicidal UV tube with high-transmission quartz glass sleeve and stainless steel barrel chamber. Deactivates 99.99% waterborne viruses and pathogens.",
+    "specifications": {
+      "Wattage": "11 Watt UV-C (254 nm)",
+      "Chamber": "SS-304 Stainless Steel Housing",
+      "Lamp Life": "9,000 Hours",
+      "Ballast Required": "11W Electronic Ballast"
+    }
+  },
+  {
+    "id": "filter-10",
+    "name": "Califnco Jumbo 20-Inch Big Blue Whole House Filter Cartridge",
+    "category": "Filters",
+    "retailPrice": 1299,
+    "wholesalePrice": 720,
+    "minBulkQty": 4,
+    "stock": 70,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80",
+    "description": "20-inch x 4.5-inch diameter jumbo spun sediment cartridge for whole-house pre-filtration systems, protecting bathroom fittings and washing machines.",
+    "specifications": {
+      "Size": "20 Inch x 4.5 Inch (Big Blue)",
+      "Micron": "5 Micron Spun PP",
+      "Flow Capacity": "Up to 50 LPM",
+      "Application": "Main Overhead Tank Line"
+    }
+  },
+  {
+    "id": "spare-01",
+    "name": "Califnco 24V 2.5A Heavy SMPS Power Supply Adapter",
+    "category": "Spares",
+    "retailPrice": 799,
+    "wholesalePrice": 410,
+    "minBulkQty": 10,
+    "stock": 200,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Heavy-duty 24V 2.5A switch mode power supply (SMPS) with surge protection and thermal cutoff. Powers booster pump and SV simultaneously.",
+    "specifications": {
+      "Input": "140V - 280V AC (50 Hz)",
+      "Output": "24V DC / 2.5 Amp Constant Voltage",
+      "Protection": "Short-Circuit, Over-Voltage, Thermal",
+      "Enclosure": "Vented Fire-Retardant ABS"
+    }
+  },
+  {
+    "id": "spare-02",
+    "name": "Califnco 36V 3.0A Commercial SMPS Adapter",
+    "category": "Spares",
+    "retailPrice": 1199,
+    "wholesalePrice": 660,
+    "minBulkQty": 6,
+    "stock": 110,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Industrial-grade 36V 3A SMPS power adapter designed for 150 GPD commercial pumps and dual-pump 25/50 LPH RO installations.",
+    "specifications": {
+      "Input": "160V - 300V AC",
+      "Output": "36V DC / 3.0 Amp",
+      "Efficiency": "> 88%",
+      "Cooling": "Internal Heat Sink"
+    }
+  },
+  {
+    "id": "spare-03",
+    "name": "Califnco 24V DC 1/4\" Push-Fit Solenoid Valve (SV)",
+    "category": "Spares",
+    "retailPrice": 399,
+    "wholesalePrice": 185,
+    "minBulkQty": 12,
+    "stock": 300,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "High-durability 24V DC magnetic solenoid valve with integrated 1/4\" quick-connect push fittings. Prevents raw water leakage into membrane when system is off.",
+    "specifications": {
+      "Voltage": "24V DC (4.8W)",
+      "Pressure Range": "0.02 - 0.8 MPa",
+      "Fittings": "1/4 Inch Push-fit Built-in",
+      "Coil Material": "100% Enameled Copper"
+    }
+  },
+  {
+    "id": "spare-04",
+    "name": "Califnco Low Pressure Switch (LPS) 1/4\" Push-Fit",
+    "category": "Spares",
+    "retailPrice": 199,
+    "wholesalePrice": 85,
+    "minBulkQty": 15,
+    "stock": 350,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Auto-cutoff sensor switch that turns off the pump and SV when inlet water supply fails, preventing dry-running and pump burnout.",
+    "specifications": {
+      "Operating Pressure": "Cut-off < 0.05 MPa",
+      "Port Size": "1/4 Inch Quick Connect",
+      "Rating": "250V AC / 5A",
+      "Contacts": "Silver Plated Microswitch"
+    }
+  },
+  {
+    "id": "spare-05",
+    "name": "Califnco High Pressure Switch (HPS) 1/4\" Push-Fit",
+    "category": "Spares",
+    "retailPrice": 199,
+    "wholesalePrice": 85,
+    "minBulkQty": 15,
+    "stock": 350,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Pressure-sensitive cutoff switch that automatically halts the RO system once the pressurized tank reaches full storage capacity.",
+    "specifications": {
+      "Cut-in Pressure": "0.15 MPa",
+      "Cut-off Pressure": "0.28 MPa",
+      "Port": "1/4 Inch Quick Connect",
+      "Lifespan": "> 50,000 Cycles"
+    }
+  },
+  {
+    "id": "spare-06",
+    "name": "Califnco Auto Shut-Off Valve (ASOV) 4-Way",
+    "category": "Spares",
+    "retailPrice": 249,
+    "wholesalePrice": 110,
+    "minBulkQty": 12,
+    "stock": 280,
+    "rating": 4.6,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Non-electric mechanical 4-way valve for domestic RO purifiers. Shuts off inlet water supply using pure water backpressure without electrical power.",
+    "specifications": {
+      "Type": "4-Way Mechanical Diaphragm",
+      "Ports": "1/4 Inch Quick Connect",
+      "Shut-off Ratio": "Approx 2:3",
+      "Material": "POM White Plastic"
+    }
+  },
+  {
+    "id": "spare-07",
+    "name": "Califnco Heavy RO Membrane Housing (with Spanner & O-Rings)",
+    "category": "Spares",
+    "retailPrice": 499,
+    "wholesalePrice": 230,
+    "minBulkQty": 10,
+    "stock": 190,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1584772186981-d079374092b3?w=800&auto=format&fit=crop&q=80",
+    "description": "High-pressure reinforced polypropylene membrane housing vessel with dual EPDM O-rings for 100% leak-proof sealing. Fits 50, 75, 80, 100 GPD membranes.",
+    "specifications": {
+      "Burst Pressure": "> 350 PSI",
+      "Compatibility": "1812 and 2012 Standard Membranes",
+      "Includes": "Housing, Cap, 2x O-Rings, Tightening Wrench",
+      "Port Sizes": "1x 1/8\" NPT Inlet, 2x 1/8\" NPT Outlet"
+    }
+  },
+  {
+    "id": "spare-08",
+    "name": "Califnco Stainless Steel Float Valve with Microswitch",
+    "category": "Spares",
+    "retailPrice": 349,
+    "wholesalePrice": 160,
+    "minBulkQty": 10,
+    "stock": 210,
+    "rating": 4.7,
+    "imageUrl": "https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=800&auto=format&fit=crop&q=80",
+    "description": "Water-level tank controller float assembly equipped with sensitive microswitch and stainless steel rod. Automatically switches off machine when tank is full.",
+    "specifications": {
+      "Float Body": "Food-grade Polyethylene",
+      "Connecting Arm": "Stainless Steel SS-304",
+      "Switch Rating": "250V AC 3A",
+      "Cable Length": "45 cm Waterproof Pigtail"
+    }
+  },
+  {
+    "id": "spare-09",
+    "name": "Califnco Pure Brass Adjustable TDS Controller Valve",
+    "category": "Spares",
+    "retailPrice": 399,
+    "wholesalePrice": 190,
+    "minBulkQty": 10,
+    "stock": 240,
+    "rating": 4.8,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Precision micro-metering needle valve forged from solid lead-free brass. Allows exact mineral blending from pre-filter to post-membrane line.",
+    "specifications": {
+      "Material": "Solid CW617N Lead-Free Brass",
+      "Ports": "1/4 Inch Push-fit Both Ends",
+      "Adjustment": "Fine-Pitch Threaded Needle",
+      "Pressure Rating": "200 PSI"
+    }
+  },
+  {
+    "id": "spare-10",
+    "name": "Califnco Universal RO Quick-Connect Fittings Kit (36 Pieces)",
+    "category": "Spares",
+    "retailPrice": 599,
+    "wholesalePrice": 290,
+    "minBulkQty": 8,
+    "stock": 160,
+    "rating": 4.9,
+    "imageUrl": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80",
+    "description": "Comprehensive 36-piece technician fitting assortment: Elbows, Tees, Bulkhead Connectors, Inline Ball Valves, Non-Return Check Valves (NRV), Flow Restrictor (FR-450), and Locking Clips.",
+    "specifications": {
+      "Tube Diameter": "Standard 1/4 Inch Outer Diameter",
+      "Kit Breakdown": "8x Elbows, 6x Tees, 4x Straight Connectors, 2x FR-450, 2x NRV, 14x Blue Locking Clips",
+      "Max Pressure": "150 PSI",
+      "Certification": "NSF Food Contact Certified POM"
+    }
+  }
+]
