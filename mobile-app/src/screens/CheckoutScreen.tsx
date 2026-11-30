@@ -221,7 +221,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           <View style={styles.addressDisplayCard}>
             <Text style={styles.addressName}>{user?.name || 'Customer'}</Text>
             <Text style={styles.addressText}>{address.text}</Text>
-            
+
             <View style={styles.osmBadgeRow}>
               <View style={styles.osmBadge}>
                 <Text style={styles.osmBadgeText}>
@@ -235,7 +235,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         {/* Order Summary Section */}
         <View style={styles.cardSection}>
           <Text style={styles.sectionTitle}>🛍️ Items in Order ({items.length})</Text>
-          
+
           {items.map((item) => (
             <View key={item.product.id} style={styles.orderItemRow}>
               <View style={styles.itemTitleCol}>
@@ -266,7 +266,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         {/* Payment Method Section */}
         <View style={styles.cardSection}>
           <Text style={styles.sectionTitle}>💳 Payment Gateway</Text>
-          
+
           <View style={styles.paymentMethodCard}>
             <View style={styles.radioSelected}>
               <View style={styles.radioInner} />
