@@ -43,9 +43,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Operations Desk (Admin Web Portal)
 
-- [ ] **ADMIN-01**: Admin can view live incoming orders in real-time (`onSnapshot`) and update order fulfillment status (Pending, Processing, Shipped, Delivered, Cancelled).
-- [ ] **ADMIN-02**: Admin can inspect registered dealers and toggle Approve / Reject (`isApproved: true/false`) with immediate reflection on dealer app access.
-- [ ] **ADMIN-03**: Admin can manage the Service Desk queue, inspect reported purifier issues, and update service progress.
+- [x] **ADMIN-01**: Admin can view live incoming orders in real-time (`onSnapshot`) and update order fulfillment status (Pending, Processing, Shipped, Delivered, Cancelled).
+- [x] **ADMIN-02**: Admin can inspect registered dealers and toggle Approve / Reject (`isApproved: true/false`) with immediate reflection on dealer app access.
+- [x] **ADMIN-03**: Admin can manage the Service Desk queue, inspect reported purifier issues, and update service progress.
 
 ### Automated Notifications
 
@@ -101,15 +101,16 @@ Which phases cover which requirements.
 | SERV-02 | Phase 2 | Complete |
 | NOTIF-01 | Phase 2 | Complete |
 | NOTIF-02 | Phase 2 | Complete |
-| ADMIN-01 | Phase 3 | Pending |
-| ADMIN-02 | Phase 3 | Pending |
-| ADMIN-03 | Phase 3 | Pending |
+| ADMIN-01 | Phase 3 | Complete |
+| ADMIN-02 | Phase 3 | Complete |
+| ADMIN-03 | Phase 3 | Complete |
 
 **Coverage:**
 - v1 requirements: 21 total
 - Mapped to phases: 21
+- Completed: 21 (100%)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-30*
-*Last updated: 2026-11-30 after initialization*
+*Last updated: 2026-11-30 after Phase 3 completion*
