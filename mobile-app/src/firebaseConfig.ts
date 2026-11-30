@@ -3,7 +3,8 @@
  * Connected to live Firebase Project: web-app-7be70
  */
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { initializeAuth, getAuth } from 'firebase/auth';
+// @ts-ignore - getReactNativePersistence is present in React Native @firebase/auth runtime
+import { initializeAuth, getAuth, getReactNativePersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -20,22 +21,17 @@ export const firebaseConfig = {
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // React Native AsyncStorage persistence for Auth
-let persistence: any = undefined;
-try {
-  // In React Native / Expo, getReactNativePersistence is bundled inside @firebase/auth/dist/rn
-  const rnAuth = require('@firebase/auth/dist/rn/index.js');
-  if (typeof rnAuth.getReactNativePersistence === 'function') {
-    persistence = rnAuth.getReactNativePersistence(AsyncStorage);
-  }
-} catch (e) {
-  // Non-fatal, fallback to memory persistence
-}
-
 let authInstance: any;
 try {
-  authInstance = persistence ? initializeAuth(app, { persistence }) : initializeAuth(app);
+  if (typeof getReactNativePersistence === 'function') {
+    authInstance = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  } else {
+    authInstance = initializeAuth(app);
+  }
 } catch (e: any) {
-  // If already initialized (e.g. Metro Fast Refresh), retrieve existing auth instance
+  // If already initialized (e.g. Metro Fast Refresh), get existing auth instance
   try {
     authInstance = getAuth(app);
   } catch (err: any) {
