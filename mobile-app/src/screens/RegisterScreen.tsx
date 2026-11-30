@@ -35,40 +35,43 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
   const [role, setRole] = useState<UserRole>('customer');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-
-  const formatAuthError = (err: any): string => {
-    const code = err?.code || '';
-    if (code.includes('email-already-in-use')) {
-      return 'This email is already registered. Please sign in instead.';
-    }
-    if (code.includes('weak-password')) {
-      return 'Password must be at least 6 characters.';
-    }
-    if (code.includes('invalid-email')) {
-      return 'Please enter a valid email address.';
-    }
-    if (code.includes('network-request-failed')) {
-      return 'Network connection issue. Please check your internet connection.';
-    }
-    return err?.message || 'Registration failed. Please try again.';
-  };
+  const [emailInUse, setEmailInUse] = useState(false);
 
   const handleRegister = async () => {
     if (!name || !email || !phone || !password) {
       setErrorMessage('Please fill in all required fields.');
+      setEmailInUse(false);
       return;
     }
     if (password.length < 6) {
       setErrorMessage('Password must be at least 6 characters.');
+      setEmailInUse(false);
       return;
     }
 
     setLoading(true);
     setErrorMessage('');
+    setEmailInUse(false);
     try {
       await register(name.trim(), email.trim(), phone.trim(), role, password);
     } catch (err: any) {
-      setErrorMessage(formatAuthError(err));
+      const code = err?.code || '';
+      if (code.includes('email-already-in-use')) {
+        setEmailInUse(true);
+        setErrorMessage('This email is already registered. Please sign in instead.');
+      } else if (code.includes('weak-password')) {
+        setEmailInUse(false);
+        setErrorMessage('Password must be at least 6 characters.');
+      } else if (code.includes('invalid-email')) {
+        setEmailInUse(false);
+        setErrorMessage('Please enter a valid email address.');
+      } else if (code.includes('network-request-failed')) {
+        setEmailInUse(false);
+        setErrorMessage('Network connection error. Please check your internet connection.');
+      } else {
+        setEmailInUse(false);
+        setErrorMessage(err.message || 'Registration failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -96,6 +99,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
             {errorMessage ? (
               <View style={styles.errorContainer}>
                 <Text style={styles.errorText}>{errorMessage}</Text>
+                {emailInUse && (
+                  <TouchableOpacity
+                    style={styles.errorActionBtn}
+                    onPress={() => navigation.navigate('Login')}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.errorActionBtnText}>👉 Go to Sign In with this Email</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : null}
 
@@ -295,14 +307,30 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     backgroundColor: '#FEE2E2',
-    padding: 10,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 10,
     marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
   },
   errorText: {
     color: '#B91C1C',
     fontSize: 12,
     fontWeight: '600',
+    lineHeight: 17,
+  },
+  errorActionBtn: {
+    marginTop: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  errorActionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   roleToggleContainer: {
     flexDirection: 'row',

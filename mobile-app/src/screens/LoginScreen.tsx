@@ -18,6 +18,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '../services/firebase';
 
 interface LoginScreenProps {
   navigation: any;
@@ -31,38 +33,50 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-
-  const formatAuthError = (err: any): string => {
-    const code = err?.code || '';
-    if (code.includes('invalid-credential') || code.includes('wrong-password')) {
-      return 'Incorrect email or password. Please try again.';
-    }
-    if (code.includes('user-not-found')) {
-      return 'No account registered with this email. Please create an account.';
-    }
-    if (code.includes('too-many-requests')) {
-      return 'Too many failed login attempts. Please try again in a few minutes.';
-    }
-    if (code.includes('network-request-failed')) {
-      return 'Network connection issue. Please check your internet connection.';
-    }
-    if (code.includes('invalid-email')) {
-      return 'Please enter a valid email address.';
-    }
-    return err?.message || 'Login failed. Please verify credentials.';
-  };
+  const [accountNotFound, setAccountNotFound] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
       setErrorMessage('Please enter both email and password.');
+      setAccountNotFound(false);
       return;
     }
     setLoading(true);
     setErrorMessage('');
+    setAccountNotFound(false);
+
     try {
-      await login(email.trim(), password);
+      await login(cleanEmail, password);
     } catch (err: any) {
-      setErrorMessage(formatAuthError(err));
+      const code = err?.code || '';
+      if (code.includes('network-request-failed')) {
+        setErrorMessage('📡 Network connection failed. Please check your internet connection.');
+        return;
+      }
+      if (code.includes('invalid-email')) {
+        setErrorMessage('✉️ Please enter a valid email address.');
+        return;
+      }
+      if (code.includes('too-many-requests')) {
+        setErrorMessage('⏳ Too many failed attempts. Please wait a few minutes before trying again.');
+        return;
+      }
+
+      // Diagnose: check if this email exists in Firestore
+      try {
+        const q = query(collection(db, 'users'), where('email', '==', cleanEmail));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          setAccountNotFound(true);
+          setErrorMessage(`No account exists for "${cleanEmail}". Your previous sign-up did not finish.`);
+        } else {
+          setAccountNotFound(false);
+          setErrorMessage('Account found, but the password entered was incorrect. Please check your password or use the eye icon 👁️.');
+        }
+      } catch (checkErr) {
+        setErrorMessage('Incorrect email or password. If you haven\'t signed up yet, please create an account.');
+      }
     } finally {
       setLoading(false);
     }
@@ -98,6 +112,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             {errorMessage ? (
               <View style={styles.errorContainer}>
                 <Text style={styles.errorText}>{errorMessage}</Text>
+                {accountNotFound && (
+                  <TouchableOpacity
+                    style={styles.errorActionBtn}
+                    onPress={() => navigation.navigate('Register')}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.errorActionBtnText}>👉 Tap Here to Create Account Now</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : null}
 
@@ -271,14 +294,30 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     backgroundColor: '#FEE2E2',
-    padding: 10,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 10,
     marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
   },
   errorText: {
     color: '#B91C1C',
     fontSize: 12,
     fontWeight: '600',
+    lineHeight: 17,
+  },
+  errorActionBtn: {
+    marginTop: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  errorActionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   inputGroup: {
     marginBottom: 16,
