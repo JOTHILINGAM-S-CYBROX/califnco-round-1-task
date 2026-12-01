@@ -6,17 +6,12 @@ import { db } from '@/lib/firebase';
 import { Product, ProductCategory } from '@/lib/types';
 import { optimizeImageToWebp, formatBytes } from '@/lib/imageOptimizer';
 import {
-  getCloudinaryConfig,
-  saveLocalCloudinaryConfig,
-  clearLocalCloudinaryConfig,
   uploadWebpToCloudinary,
-  estimateFreeTierCapacity,
   MIN_PRODUCT_IMAGES,
   MAX_PRODUCT_IMAGES,
 } from '@/lib/cloudinary';
 import {
   X,
-  Eye,
   Pencil,
   Trash2,
   UploadCloud,
@@ -26,7 +21,6 @@ import {
   AlertTriangle,
   AlertCircle,
   Loader2,
-  Cloud,
   ZoomIn,
   Link as LinkIcon,
   Droplets,
@@ -323,7 +317,7 @@ export function ProductViewModal({
 }
 
 /* ============================================================================
- * 2. Product Edit / Add Modal with Client-Side WebP (1–2 MP) + Cloudinary Upload
+ * 2. Product Edit / Add Modal with Automatic Image Optimization
  * ==========================================================================*/
 interface UploadStat {
   fileName: string;
@@ -338,13 +332,11 @@ export function ProductFormModal({
   mode,
   product,
   onClose,
-  onOpenCloudinarySettings,
   onSaved,
 }: {
   mode: 'create' | 'edit';
   product?: Product | null;
   onClose: () => void;
-  onOpenCloudinarySettings: () => void;
   onSaved: (savedProduct: Product) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -365,8 +357,6 @@ export function ProductFormModal({
   const [uploadStats, setUploadStats] = useState<UploadStat[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  const cloudinaryConfig = getCloudinaryConfig();
 
   useEffect(() => {
     if (mode === 'edit' && product) {
@@ -443,7 +433,7 @@ export function ProductFormModal({
         setUploadStats((prev) => [...newStats, ...prev].slice(0, 6));
       }
     } catch (err: any) {
-      setError(err?.message || 'Image optimization or Cloudinary upload failed.');
+      setError(err?.message || 'Image upload failed. Please try again.');
     } finally {
       setUploadingCount(0);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -530,7 +520,7 @@ export function ProductFormModal({
       onSaved(payload);
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to save product to Firestore.');
+      setError(err?.message || 'Failed to save product changes.');
     } finally {
       setSaving(false);
     }
@@ -548,7 +538,7 @@ export function ProductFormModal({
               {mode === 'create' ? 'Add New Product' : `Edit Product: ${product?.name}`}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Images auto-convert to WebP (1–2 MP) before uploading to Cloudinary Free Tier.
+              Upload clear product photos (JPG, PNG, or WebP).
             </p>
           </div>
           <button
@@ -714,46 +704,10 @@ export function ProductFormModal({
                   </span>
                 </h4>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Automatically converts JPG/PNG to <strong>WebP</strong> and scales down to{' '}
-                  <strong>1–2 MP</strong> (~150–250 KB) before uploading to Cloudinary.
+                  Upload at least {MIN_PRODUCT_IMAGES} clear product photos per item.
                 </p>
               </div>
-
-              <button
-                type="button"
-                onClick={onOpenCloudinarySettings}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                  cloudinaryConfig.cloudName
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                }`}
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                <span>
-                  {cloudinaryConfig.cloudName
-                    ? `Cloudinary: ${cloudinaryConfig.cloudName}`
-                    : 'Configure Cloudinary Free Tier'}
-                </span>
-              </button>
             </div>
-
-            {!cloudinaryConfig.cloudName && (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900">
-                <div>
-                  <p className="font-bold">Cloudinary Upload Preset Required for File Uploads</p>
-                  <p className="text-amber-800 mt-0.5">
-                    Add your free Cloudinary Cloud Name & Unsigned Upload Preset to upload WebP images directly.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenCloudinarySettings}
-                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 cursor-pointer"
-                >
-                  Setup Now
-                </button>
-              </div>
-            )}
 
             {/* Upload Dropzone */}
             <div
@@ -777,7 +731,7 @@ export function ProductFormModal({
                 <div className="flex flex-col items-center gap-2 py-2">
                   <Loader2 className="w-6 h-6 text-sky-600 animate-spin" />
                   <p className="text-xs font-semibold text-slate-800">
-                    Converting {uploadingCount} image(s) to 1–2 MP WebP & uploading to Cloudinary...
+                    Optimizing &amp; uploading {uploadingCount} image(s)...
                   </p>
                 </div>
               ) : (
@@ -789,7 +743,7 @@ export function ProductFormModal({
                     Click to select or drag &amp; drop product images (select multiple at once)
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    JPG, PNG, or WebP &rarr; auto-resized to 1–2 MP &amp; compressed to WebP
+                    Supports JPG, PNG, or WebP images
                   </p>
                 </div>
               )}
@@ -799,7 +753,7 @@ export function ProductFormModal({
             {uploadStats.length > 0 && (
               <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 space-y-1.5">
                 <p className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> WebP &amp; 1–2 MP Compression Summary
+                  <Sparkles className="w-3.5 h-3.5" /> Uploaded &amp; Optimized
                 </p>
                 {uploadStats.map((stat, i) => (
                   <div
@@ -891,7 +845,7 @@ export function ProductFormModal({
                   type="url"
                   value={manualUrl}
                   onChange={(e) => setManualUrl(e.target.value)}
-                  placeholder="Or paste an image URL (https://res.cloudinary.com/...)"
+                  placeholder="Or paste an image URL (https://...)"
                   className="w-full h-9 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
               </div>
@@ -976,7 +930,7 @@ export function ProductDeleteModal({
       onDeleted(product.id);
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to delete product from Firestore.');
+      setError(err?.message || 'Failed to delete product.');
     } finally {
       setDeleting(false);
     }
@@ -993,7 +947,7 @@ export function ProductDeleteModal({
             <div>
               <h3 className="text-base font-bold text-slate-900">Delete Product</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                This will permanently remove this product from Firestore and sync immediately to the mobile app.
+                This will permanently remove this product from the live catalog.
               </p>
             </div>
           </div>
@@ -1040,172 +994,6 @@ export function ProductDeleteModal({
             )}
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================================
- * 4. Cloudinary Free Tier Settings & 60-Product Capacity Planner Modal
- * ==========================================================================*/
-export function CloudinarySettingsModal({
-  open,
-  productCount,
-  onClose,
-}: {
-  open: boolean;
-  productCount: number;
-  onClose: () => void;
-}) {
-  const existing = getCloudinaryConfig();
-  const [cloudName, setCloudName] = useState(existing.cloudName);
-  const [uploadPreset, setUploadPreset] = useState(existing.uploadPreset);
-  const [savedNotice, setSavedNotice] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      const cfg = getCloudinaryConfig();
-      setCloudName(cfg.cloudName);
-      setUploadPreset(cfg.uploadPreset);
-      setSavedNotice(false);
-    }
-  }, [open]);
-
-  if (!open) return null;
-
-  const est60 = estimateFreeTierCapacity(Math.max(productCount, 60), 4, 180);
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!cloudName.trim() || !uploadPreset.trim()) return;
-    saveLocalCloudinaryConfig(cloudName, uploadPreset);
-    setSavedNotice(true);
-    setTimeout(() => onClose(), 700);
-  };
-
-  return (
-    <div className="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-sky-600" />
-            <h3 className="text-base font-bold text-slate-900">
-              Cloudinary Free Tier &amp; Upload Setup
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSave} className="p-6 space-y-5">
-          {/* Free Tier Capacity Calculator Box */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-            <p className="font-bold text-slate-800">
-              Free Tier Capacity (25 Credits/mo &middot; 1 Credit = 1 GB Storage / Bandwidth)
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                <p className="text-slate-400">60 Products &times; 4 WebP (1–2 MP)</p>
-                <p className="font-bold text-slate-900 mt-0.5">
-                  {est60.totalImages} images &asymp; {est60.totalStorageMb} MB
-                </p>
-              </div>
-              <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                <p className="text-slate-400">Free Tier Storage Credit Used</p>
-                <p className="font-bold text-emerald-700 mt-0.5">
-                  {est60.storageCredits} / 25 Credits ({est60.remainingBandwidthGb} GB CDN left)
-                </p>
-              </div>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Because images are compressed in-browser to ~180 KB WebP before upload, 1 GB holds{' '}
-              <strong>~{est60.maxImagesAt1Gb.toLocaleString()} images</strong> (~
-              {est60.maxProductsAt4PerItem.toLocaleString()} products at 4 images each) with 0 transformation credits used.
-            </p>
-          </div>
-
-          {existing.source === 'env' ? (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-              Configured via environment variables (<code>NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME</code>).
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Cloudinary Cloud Name
-                </label>
-                <input
-                  type="text"
-                  value={cloudName}
-                  onChange={(e) => setCloudName(e.target.value)}
-                  placeholder="e.g. dcalifnco123"
-                  className="w-full h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Unsigned Upload Preset
-                </label>
-                <input
-                  type="text"
-                  value={uploadPreset}
-                  onChange={(e) => setUploadPreset(e.target.value)}
-                  placeholder="e.g. califnco_unsigned"
-                  className="w-full h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                />
-                <p className="text-[11px] text-slate-400 mt-1">
-                  In Cloudinary Dashboard: Settings &rarr; Upload &rarr; Upload presets &rarr; Add preset &rarr; Signing Mode: <strong>Unsigned</strong>.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {savedNotice && (
-            <p className="text-xs font-semibold text-emerald-700">
-              Cloudinary settings saved!
-            </p>
-          )}
-
-          <div className="flex items-center justify-between pt-2">
-            {existing.source === 'local' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  clearLocalCloudinaryConfig();
-                  setCloudName('');
-                  setUploadPreset('');
-                }}
-                className="text-xs text-red-600 hover:underline cursor-pointer"
-              >
-                Reset saved config
-              </button>
-            ) : (
-              <span />
-            )}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-50 cursor-pointer"
-              >
-                Close
-              </button>
-              {existing.source !== 'env' && (
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 cursor-pointer"
-                >
-                  Save Preset
-                </button>
-              )}
-            </div>
-          </div>
-        </form>
       </div>
     </div>
   );

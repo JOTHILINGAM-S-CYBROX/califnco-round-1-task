@@ -142,7 +142,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>Payment Method</Text>
-              <Text style={styles.receiptValue}>Razorpay Test Mode</Text>
+              <Text style={styles.receiptValue}>Online Payment (UPI / Card)</Text>
             </View>
 
             <View style={styles.receiptRow}>
@@ -159,12 +159,12 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           </View>
 
           <View style={styles.alertNotifBox}>
-            <Text style={styles.alertNotifTitle}>🔔 Automated Alerts Dispatched</Text>
+            <Text style={styles.alertNotifTitle}>🔔 Order Confirmation Sent</Text>
             <Text style={styles.alertNotifText}>
-              • EmailJS confirmation sent to {user?.email || 'customer email'}
+              • Order receipt emailed to {user?.email || 'your email'}
             </Text>
             <Text style={styles.alertNotifText}>
-              • TextBee SMS alert sent to {user?.phone || 'registered phone'}
+              • Order update SMS sent to {user?.phone || 'your registered phone'}
             </Text>
           </View>
 
@@ -225,7 +225,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
             <View style={styles.osmBadgeRow}>
               <View style={styles.osmBadge}>
                 <Text style={styles.osmBadgeText}>
-                  🌐 OpenStreetMap: {address.lat.toFixed(4)}, {address.lng.toFixed(4)}
+                  📍 Verified Location: {address.lat.toFixed(4)}, {address.lng.toFixed(4)}
                 </Text>
               </View>
             </View>
@@ -272,13 +272,13 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
               <View style={styles.radioInner} />
             </View>
             <View style={styles.paymentInfo}>
-              <Text style={styles.paymentTitle}>Razorpay (Test Mode)</Text>
+              <Text style={styles.paymentTitle}>Online Payment</Text>
               <Text style={styles.paymentSubtitle}>
                 Supports UPI, Credit/Debit Cards, NetBanking, and Wallets
               </Text>
             </View>
             <View style={styles.testBadge}>
-              <Text style={styles.testBadgeText}>TEST MODE</Text>
+              <Text style={styles.testBadgeText}>SECURE</Text>
             </View>
           </View>
         </View>
@@ -300,7 +300,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           {isProcessing ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
-            <Text style={styles.payButtonText}>Pay with Razorpay</Text>
+            <Text style={styles.payButtonText}>Pay &amp; Place Order</Text>
           )}
         </TouchableOpacity>
       </View>

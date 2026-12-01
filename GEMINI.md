@@ -15,6 +15,7 @@ Califnco Water Purifier E-Commerce & AI Automation system:
   - NO dark mode
   - NO heavy gradients
   - Smooth micro-animations and image zoom lightbox modal.
+  - NEVER render internal infrastructure names, SDK/vendor names (Firebase, Firestore, Cloudinary, EmailJS, TextBee), sync status pills, or 'Configure / Setup Now' banners anywhere in the user-facing mobile app or admin web UI.
 
 ## GSD Workflow Rules
 - Project planning state is tracked under `.planning/`.

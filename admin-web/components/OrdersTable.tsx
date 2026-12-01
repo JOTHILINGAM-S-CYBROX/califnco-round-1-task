@@ -515,7 +515,7 @@ export default function OrdersTable() {
               {/* Delivery Address */}
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  OpenStreetMap Geocoded Delivery Point
+                  Delivery Address
                 </span>
                 <p className="font-semibold text-slate-800 mt-1">
                   {selectedOrder.deliveryAddress?.text}
@@ -531,7 +531,7 @@ export default function OrdersTable() {
               <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <div className="flex items-center gap-2 text-slate-600">
                   <CreditCard className="w-4 h-4 text-emerald-600" />
-                  <span className="font-medium">Razorpay Ref:</span>
+                  <span className="font-medium">Payment Reference:</span>
                 </div>
                 <span className="font-mono font-bold text-slate-800">
                   {selectedOrder.paymentId || 'pay_test_offline'}

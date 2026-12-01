@@ -10,7 +10,6 @@ import {
   ProductViewModal,
   ProductFormModal,
   ProductDeleteModal,
-  CloudinarySettingsModal,
   getProductImages,
 } from './ProductModals';
 import { MIN_PRODUCT_IMAGES } from '@/lib/cloudinary';
@@ -22,7 +21,6 @@ import {
   Pencil,
   Trash2,
   Plus,
-  Cloud,
   Images,
 } from 'lucide-react';
 
@@ -45,7 +43,6 @@ export default function CatalogOverview() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
-  const [cloudinaryModalOpen, setCloudinaryModalOpen] = useState(false);
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -122,15 +119,6 @@ export default function CatalogOverview() {
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-800"
               />
             </div>
-
-            <button
-              type="button"
-              onClick={() => setCloudinaryModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
-            >
-              <Cloud className="w-3.5 h-3.5 text-sky-600" />
-              <span>Cloudinary</span>
-            </button>
 
             <button
               type="button"
@@ -330,7 +318,6 @@ export default function CatalogOverview() {
             setIsCreatingProduct(false);
             setEditingProduct(null);
           }}
-          onOpenCloudinarySettings={() => setCloudinaryModalOpen(true)}
           onSaved={handleSavedProduct}
         />
       )}
@@ -339,12 +326,6 @@ export default function CatalogOverview() {
         product={deletingProduct}
         onClose={() => setDeletingProduct(null)}
         onDeleted={handleDeletedProduct}
-      />
-
-      <CloudinarySettingsModal
-        open={cloudinaryModalOpen}
-        productCount={products.length}
-        onClose={() => setCloudinaryModalOpen(false)}
       />
     </>
   );

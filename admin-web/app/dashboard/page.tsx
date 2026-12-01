@@ -58,11 +58,11 @@ export default function DashboardPage() {
               <span>Califnco Water Systems Command Desk &copy; {new Date().getFullYear()}</span>
             </div>
             <div className="flex items-center gap-4 text-[11px]">
-              <span>Real-time Firestore WebSockets</span>
+              <span>Order Fulfillment</span>
               <span>•</span>
-              <span>EmailJS REST &amp; TextBee SMS</span>
+              <span>Wholesale Partner Network</span>
               <span>•</span>
-              <span className="text-sky-600 font-bold">Node.js Production Cluster</span>
+              <span className="text-sky-600 font-bold">Service Desk</span>
             </div>
           </div>
         </footer>

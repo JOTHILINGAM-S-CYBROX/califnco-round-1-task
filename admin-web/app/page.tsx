@@ -227,8 +227,7 @@ export default function AdminLoginPage() {
       >
         <div className="flex justify-end">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-600 shadow-card">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Firestore synced &middot; web-app-7be70</span>
+            <span>Califnco Operations Portal</span>
           </div>
         </div>
 
@@ -304,8 +303,8 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="flex items-center justify-between text-xs text-slate-400">
-          <span>55-item catalog synced across mobile &amp; web</span>
-          <span>EmailJS + TextBee alerts active</span>
+          <span>Purifiers, Dispensers, Pumps, Filters &amp; Spares</span>
+          <span>Order &amp; Service Operations</span>
         </div>
       </aside>
     </div>

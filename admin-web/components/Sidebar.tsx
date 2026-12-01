@@ -12,13 +12,8 @@ import {
   Wrench,
   PackageSearch,
   Layers,
-  BellRing,
-  Radio,
   LogOut,
-  ChevronDown,
-  Sparkles,
   X,
-  ShieldCheck,
 } from 'lucide-react';
 
 export type NavTab = 'orders' | 'dealers' | 'service' | 'catalog';
@@ -259,39 +254,8 @@ export default function Sidebar({
                 <Layers className="w-4 h-4 text-slate-300" />
                 <span>Warehouse Spares</span>
               </div>
-              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-300">
-                Synced
-              </span>
             </div>
           </nav>
-        </div>
-
-        {/* System & Automated Alerts */}
-        <div>
-          <span className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Automations & System
-          </span>
-          <div className="mt-2 space-y-1.5 text-xs px-3">
-            <div className="flex items-center justify-between py-1.5 text-slate-600">
-              <div className="flex items-center gap-2">
-                <BellRing className="w-3.5 h-3.5 text-sky-600" />
-                <span>EmailJS + SMS</span>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                ACTIVE
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between py-1.5 text-slate-600">
-              <div className="flex items-center gap-2">
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Firestore Stream</span>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                LIVE
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 

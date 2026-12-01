@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Droplets, ShieldCheck, LogOut, Radio } from 'lucide-react';
+import { Droplets, ShieldCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -45,16 +45,6 @@ export default function Navbar() {
 
           {/* Right Controls */}
           <div className="flex items-center gap-4">
-            {/* Live Firestore Sync Pulse */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <Radio className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Live Firestore Sync</span>
-            </div>
-
             {/* Admin Badge */}
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200">
               <ShieldCheck className="w-4 h-4 text-sky-600" />

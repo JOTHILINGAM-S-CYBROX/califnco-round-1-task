@@ -65,7 +65,7 @@ export const PendingApprovalScreen: React.FC = () => {
             <Text style={styles.infoTitle}>What unlocks once approved?</Text>
             <Text style={styles.infoItem}>• B2B wholesale prices on 55+ RO purifiers & spares</Text>
             <Text style={styles.infoItem}>• Bulk ordering with tiered wholesale quantity discounts</Text>
-            <Text style={styles.infoItem}>• Direct Razorpay test checkout & priority order dispatch</Text>
+            <Text style={styles.infoItem}>• Instant online checkout &amp; priority order dispatch</Text>
           </View>
 
           {/* Action Buttons */}

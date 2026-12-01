@@ -5,12 +5,10 @@ import { NavTab } from './Sidebar';
 import {
   Menu,
   Search,
-  Radio,
   Bell,
   Command,
   ChevronRight,
   ShieldCheck,
-  RefreshCw,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -92,21 +90,9 @@ export default function Header({
           </div>
         )}
 
-        {/* Live Firestore Sync Heartbeat */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-semibold shadow-2xs">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span className="hidden sm:inline font-bold text-[11px]">
-            Live Firestore Sync
-          </span>
-          <span className="sm:hidden text-[10px] font-bold">Live</span>
-        </div>
-
         {/* Notification Bell */}
         <button
-          title="System Notifications"
+          title="Notifications"
           className="relative p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <Bell className="w-4 h-4" />

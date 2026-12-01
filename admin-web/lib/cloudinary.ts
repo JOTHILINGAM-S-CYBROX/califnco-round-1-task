@@ -80,7 +80,7 @@ export async function uploadWebpToCloudinary(
   const config = getCloudinaryConfig();
   if (!config.cloudName || !config.uploadPreset) {
     throw new Error(
-      'Cloudinary is not configured yet. Click "Cloudinary Setup" to enter your Cloud Name and Unsigned Upload Preset.'
+      'Image upload is unavailable right now. Please ensure upload environment variables are configured.'
     );
   }
 

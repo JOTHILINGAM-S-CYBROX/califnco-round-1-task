@@ -81,7 +81,7 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
             <View>
               <Text style={styles.headerTitle}>Select Delivery Location</Text>
               <Text style={styles.headerSubtitle}>
-                Powered by OpenStreetMap (Nominatim)
+                Search area, landmark, street, or PIN code
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
