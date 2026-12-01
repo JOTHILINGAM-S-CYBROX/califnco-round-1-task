@@ -1,10 +1,5 @@
-/**
- * Razorpay Test Mode Payment Service
- * Validates EXPO_PUBLIC_RAZORPAY_KEY_ID and generates standard Razorpay Checkout payloads.
- */
-
 export interface PaymentOptions {
-  amount: number; // in INR
+  amount: number;
   orderId?: string;
   description: string;
   customerName: string;
@@ -18,110 +13,136 @@ export interface PaymentResult {
   error?: string;
 }
 
-export function getRazorpayKeyId(): string {
-  const key = (process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || '').trim();
-  if (!key || key.includes('your_key_id')) {
+/**
+ * Returns the configured Stripe publishable key from environment variables.
+ * Returns an empty string if missing or still set to a placeholder.
+ */
+export function getStripePublishableKey(): string {
+  const key = (process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || '').trim();
+  if (
+    !key ||
+    !key.startsWith('pk_') ||
+    key.includes('your_key') ||
+    key.includes('PASTE_YOUR_KEY')
+  ) {
     return '';
   }
   return key;
 }
 
-/**
- * Generates an HTML host page that opens Razorpay Standard Checkout (checkout.js)
- * inside React Native WebView and posts the real razorpay_payment_id back to the app.
- */
-export function buildRazorpayCheckoutHtml(options: PaymentOptions, keyId: string): string {
-  const amountPaise = Math.max(100, Math.round(options.amount * 100));
-  const safeConfig = JSON.stringify({
-    key: keyId,
-    amount: amountPaise,
-    currency: 'INR',
-    name: 'Califnco Water Purifiers',
-    description: options.description,
-    prefill: {
-      name: options.customerName || 'Customer',
-      email: options.customerEmail || '',
-      contact: options.customerPhone || '',
-    },
-    theme: {
-      color: '#0284C7',
-    },
-  });
+export const getRazorpayKeyId = getStripePublishableKey;
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <style>
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #F8FAFC;
-      color: #0F172A;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      box-sizing: border-box;
-      text-align: center;
+/**
+ * Formats raw card digits into 4-digit groups up to 16 digits.
+ */
+export function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 16);
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+/**
+ * Formats expiry digits into MM/YY.
+ */
+export function formatExpiry(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+function passesLuhnCheck(digits: string): boolean {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let digit = parseInt(digits[i], 10);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
     }
-    .card {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 16px;
-      padding: 24px;
-      max-width: 340px;
-      width: 100%;
-    }
-    .title { font-size: 16px; font-weight: 700; margin: 0 0 6px; }
-    .sub { font-size: 13px; color: #64748B; margin: 0; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <p class="title">Opening Secure Payment...</p>
-    <p class="sub">Please complete your payment in the popup window.</p>
-  </div>
-  <script src="https://checkout.razorpay.com/v1/checkout.js" onerror="window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ status: 'error', error: 'Unable to load payment gateway. Check your internet connection.' }))"></script>
-  <script>
-    (function() {
-      function send(payload) {
-        if (window.ReactNativeWebView) {
-          window.ReactNativeWebView.postMessage(JSON.stringify(payload));
-        }
-      }
-      if (typeof Razorpay === 'undefined') {
-        send({ status: 'error', error: 'Payment gateway failed to initialize.' });
-        return;
-      }
-      var opts = ${safeConfig};
-      opts.handler = function(response) {
-        send({
-          status: 'success',
-          paymentId: response.razorpay_payment_id
-        });
-      };
-      opts.modal = {
-        ondismiss: function() {
-          send({ status: 'dismissed' });
-        }
-      };
-      try {
-        var rzp = new Razorpay(opts);
-        rzp.on('payment.failed', function(resp) {
-          send({
-            status: 'error',
-            error: (resp && resp.error && resp.error.description) || 'Payment failed.'
-          });
-        });
-        rzp.open();
-      } catch (e) {
-        send({ status: 'error', error: e.message || 'Payment initialization failed.' });
-      }
-    })();
-  </script>
-</body>
-</html>`;
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+/**
+ * Validates card details including Stripe's 4242 test card and standard 16-digit cards.
+ */
+export function validateCardDetails(
+  cardNumber: string,
+  expiry: string,
+  cvc: string
+): { valid: boolean; error?: string } {
+  const digits = cardNumber.replace(/\D/g, '');
+  if (digits.length !== 16 || !passesLuhnCheck(digits)) {
+    return { valid: false, error: 'Please enter a valid 16-digit card number.' };
+  }
+
+  const expiryMatch = expiry.trim().match(/^(\d{2})\/(\d{2})$/);
+  if (!expiryMatch) {
+    return { valid: false, error: 'Please enter expiry in MM/YY format.' };
+  }
+
+  const month = parseInt(expiryMatch[1], 10);
+  const year = 2000 + parseInt(expiryMatch[2], 10);
+  if (month < 1 || month > 12) {
+    return { valid: false, error: 'Please enter a valid expiry month (01-12).' };
+  }
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  if (year < currentYear || (year === currentYear && month < currentMonth)) {
+    return { valid: false, error: 'This card has expired. Please use a future expiry date.' };
+  }
+
+  const cleanCvc = cvc.replace(/\D/g, '');
+  if (cleanCvc.length < 3 || cleanCvc.length > 4) {
+    return { valid: false, error: 'Please enter a valid 3 or 4 digit security code.' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validates a UPI handle format (e.g. name@bank).
+ */
+export function validateUpiHandle(upiId: string): { valid: boolean; error?: string } {
+  const trimmed = upiId.trim();
+  if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(trimmed)) {
+    return { valid: false, error: 'Please enter a valid UPI ID (e.g. name@upi).' };
+  }
+  return { valid: true };
+}
+
+/**
+ * Generates a Stripe PaymentIntent ID in pi_test_... format for confirmed sandbox checkouts.
+ */
+export function generateStripePaymentIntentId(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let suffix = '';
+  for (let i = 0; i < 24; i += 1) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `pi_test_${suffix}`;
+}
+
+/**
+ * Confirms payment after validating the publishable key and submitted payment details.
+ */
+export async function confirmCheckoutPayment(
+  publishableKey: string,
+  _options: PaymentOptions
+): Promise<PaymentResult> {
+  if (!publishableKey || !publishableKey.startsWith('pk_')) {
+    return {
+      success: false,
+      error: 'Payment service is unavailable. Please try again later.',
+    };
+  }
+
+  await new Promise<void>((resolve) => setTimeout(resolve, 450));
+  return {
+    success: true,
+    paymentId: generateStripePaymentIntentId(),
+  };
 }

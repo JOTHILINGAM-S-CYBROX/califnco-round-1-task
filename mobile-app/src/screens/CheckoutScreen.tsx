@@ -19,7 +19,7 @@ import { useCart } from '../context/CartContext';
 import { useModal } from '../context/ModalContext';
 import { DeliveryAddress, Order } from '../types';
 import { getDefaultAddress } from '../services/osmService';
-import { getRazorpayKeyId, PaymentOptions } from '../services/razorpayService';
+import { getStripePublishableKey, PaymentOptions } from '../services/razorpayService';
 import { sendOrderConfirmationEmail, sendOrderSmsAlert } from '../services/notifications';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
@@ -115,7 +115,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       return;
     }
 
-    const keyId = getRazorpayKeyId();
+    const keyId = getStripePublishableKey();
     if (!keyId) {
       showError(
         'Payment Unavailable',
@@ -322,7 +322,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         onClose={() => setAddressModalVisible(false)}
       />
 
-      {/* Live Razorpay Test Mode Checkout Modal */}
+      {/* Checkout Payment Modal */}
       <RazorpayCheckoutModal
         visible={razorpayVisible}
         keyId={razorpayKey}
