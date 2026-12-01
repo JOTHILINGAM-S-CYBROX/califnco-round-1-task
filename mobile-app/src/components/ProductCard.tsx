@@ -40,6 +40,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const discountPercent = Math.round(
     ((product.retailPrice - product.wholesalePrice) / product.retailPrice) * 100
   );
+  const availableStock = Math.max(0, Number(product.stock ?? 0));
+  const isOutOfStock = availableStock <= 0;
 
   return (
     <>
@@ -80,7 +82,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Text style={styles.starIcon}>★</Text>
               <Text style={styles.ratingText}>{product.rating || '4.8'}</Text>
             </View>
-            <Text style={styles.stockText}>In Stock ({product.stock})</Text>
+            <Text style={[styles.stockText, isOutOfStock && styles.outOfStockText]}>
+              {isOutOfStock ? 'Out of Stock' : `In Stock (${availableStock})`}
+            </Text>
           </View>
 
           {/* Product Title */}
@@ -135,13 +139,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <TouchableOpacity
             style={[
               styles.addButton,
-              isApprovedDealer ? styles.dealerButton : styles.customerButton,
+              isOutOfStock
+                ? styles.disabledButton
+                : isApprovedDealer
+                ? styles.dealerButton
+                : styles.customerButton,
             ]}
             onPress={() => onAddToCart && onAddToCart(product)}
+            disabled={isOutOfStock}
             activeOpacity={0.8}
           >
             <Text style={styles.addButtonText}>
-              {isApprovedDealer ? 'Add to Bulk Cart' : 'Add to Cart'}
+              {isOutOfStock
+                ? 'Out of Stock'
+                : isApprovedDealer
+                ? 'Add to Bulk Cart'
+                : 'Add to Cart'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -246,6 +259,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '500',
   },
+  outOfStockText: {
+    color: '#B91C1C',
+    fontWeight: '700',
+  },
   title: {
     fontSize: 16,
     fontWeight: '700',
@@ -337,6 +354,9 @@ const styles = StyleSheet.create({
   },
   dealerButton: {
     backgroundColor: colors.secondary, // emerald-500 #10B981
+  },
+  disabledButton: {
+    backgroundColor: '#CBD5E1',
   },
   addButtonText: {
     color: '#FFFFFF',

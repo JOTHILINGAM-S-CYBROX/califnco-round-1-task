@@ -2,7 +2,7 @@
  * CartScreen - Shopping Cart with Wholesale Bulk Rules
  * Displays line items, quantity adjustments, bulk threshold guidance, and savings.
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { colors } from '../theme/colors';
+import { db } from '../services/firebase';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
@@ -26,16 +28,56 @@ interface CartScreenProps {
 export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { showConfirm } = useModal();
-  const { items, totalAmount, totalItems, totalSavings, updateQuantity, removeFromCart, clearCart } =
-    useCart();
+  const { showConfirm, showWarning } = useModal();
+  const {
+    items,
+    totalAmount,
+    totalItems,
+    totalSavings,
+    updateQuantity,
+    removeFromCart,
+    syncProductStock,
+    clearCart,
+  } = useCart();
+
+  useEffect(() => {
+    if (items.length === 0) return;
+
+    const unsubscribe = onSnapshot(
+      collection(db, 'products'),
+      (snapshot) => {
+        const stockMap: Record<string, number> = {};
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (typeof data.stock === 'number') {
+            stockMap[docSnap.id] = data.stock;
+          }
+        });
+        syncProductStock(stockMap);
+      },
+      (err) => {
+        console.warn('Cart live stock sync note:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [items.length > 0, syncProductStock]);
 
   const isApprovedDealer = user?.role === 'dealer' && user?.isApproved;
   const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
 
+  const hasStockIssue = items.some((item) => {
+    const availableStock = Math.max(0, Number(item.product.stock ?? 0));
+    return availableStock <= 0 || item.quantity > availableStock;
+  });
+
   const renderCartItem = ({ item }: { item: CartItem }) => {
     const { product, quantity, unitPrice, totalPrice, isBulkPricingApplied } = item;
     const neededForWholesale = Math.max(0, product.minBulkQty - quantity);
+    const availableStock = Math.max(0, Number(product.stock ?? 0));
+    const isOutOfStock = availableStock <= 0;
+    const exceedsStock = !isOutOfStock && quantity > availableStock;
+    const atMaxStock = !isOutOfStock && quantity >= availableStock;
 
     return (
       <View style={styles.cartCard}>
@@ -51,6 +93,15 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
                   <Text style={styles.wholesalePillText}>WHOLESALE RATE</Text>
                 </View>
               )}
+              {isOutOfStock ? (
+                <View style={styles.outOfStockPill}>
+                  <Text style={styles.outOfStockPillText}>Out of Stock</Text>
+                </View>
+              ) : exceedsStock ? (
+                <View style={styles.lowStockPill}>
+                  <Text style={styles.lowStockPillText}>Only {availableStock} left</Text>
+                </View>
+              ) : null}
             </View>
 
             <Text style={styles.itemTitle} numberOfLines={2}>
@@ -110,10 +161,32 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
             <Text style={styles.quantityText}>{quantity}</Text>
 
             <TouchableOpacity
-              style={styles.stepperBtn}
-              onPress={() => updateQuantity(product.id, quantity + 1)}
+              style={[
+                styles.stepperBtn,
+                (isOutOfStock || atMaxStock) && styles.stepperBtnDisabled,
+              ]}
+              onPress={() => {
+                if (isOutOfStock || atMaxStock) {
+                  showWarning(
+                    isOutOfStock ? 'Out of Stock' : 'Stock Limit Reached',
+                    isOutOfStock
+                      ? `${product.name} is currently out of stock.`
+                      : `Only ${availableStock} unit(s) available in stock.`
+                  );
+                  return;
+                }
+                updateQuantity(product.id, quantity + 1);
+              }}
+              disabled={isOutOfStock || atMaxStock}
             >
-              <Text style={styles.stepperBtnText}>+</Text>
+              <Text
+                style={[
+                  styles.stepperBtnText,
+                  (isOutOfStock || atMaxStock) && styles.stepperBtnTextDisabled,
+                ]}
+              >
+                +
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -202,12 +275,32 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
               <Text style={styles.totalValue}>{formatINR(totalAmount)}</Text>
             </View>
 
+            {hasStockIssue && (
+              <View style={styles.stockIssueBanner}>
+                <Text style={styles.stockIssueText}>
+                  Remove out-of-stock items or reduce quantities to available stock to checkout.
+                </Text>
+              </View>
+            )}
+
             <TouchableOpacity
-              style={styles.checkoutBtn}
-              onPress={() => navigation.navigate('Checkout')}
+              style={[styles.checkoutBtn, hasStockIssue && styles.checkoutBtnDisabled]}
+              onPress={() => {
+                if (hasStockIssue) {
+                  showWarning(
+                    'Adjust Cart Stock',
+                    'Please remove out-of-stock items or adjust quantities to available stock before proceeding.'
+                  );
+                  return;
+                }
+                navigation.navigate('Checkout');
+              }}
+              disabled={hasStockIssue}
               activeOpacity={0.85}
             >
-              <Text style={styles.checkoutBtnText}>Proceed to Checkout</Text>
+              <Text style={styles.checkoutBtnText}>
+                {hasStockIssue ? 'Resolve Stock Limits' : 'Proceed to Checkout'}
+              </Text>
             </TouchableOpacity>
           </View>
         </>
@@ -309,6 +402,28 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.secondaryDark,
   },
+  outOfStockPill: {
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  outOfStockPillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#B91C1C',
+  },
+  lowStockPill: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  lowStockPillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#B45309',
+  },
   itemTitle: {
     fontSize: 14,
     fontWeight: '700',
@@ -389,6 +504,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  stepperBtnDisabled: {
+    opacity: 0.4,
+  },
+  stepperBtnTextDisabled: {
+    color: colors.textMuted,
   },
   quantityText: {
     fontSize: 14,
@@ -498,12 +619,30 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.primary, // sky-600 #0284C7
   },
+  stockIssueBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  stockIssueText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   checkoutBtn: {
     backgroundColor: colors.primary,
     height: 50,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  checkoutBtnDisabled: {
+    backgroundColor: '#CBD5E1',
   },
   checkoutBtnText: {
     color: '#FFFFFF',

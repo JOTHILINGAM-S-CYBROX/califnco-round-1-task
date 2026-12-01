@@ -42,7 +42,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { addToCart } = useCart();
-  const { showCartAlert } = useModal();
+  const { showCartAlert, showWarning } = useModal();
   // Initialize immediately with default 55 items so catalog is instant
   const [products, setProducts] = useState<Product[]>(defaultProducts);
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
@@ -100,7 +100,19 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
   }, [selectedCategory, searchQuery]);
 
   const handleAddToCart = (product: Product) => {
-    addToCart(product);
+    const result = addToCart(product);
+    if (!result.ok) {
+      if (result.reason === 'out_of_stock') {
+        showWarning('Out of Stock', `${product.name} is currently out of stock.`);
+      } else {
+        showWarning(
+          'Stock Limit Reached',
+          `Only ${result.availableStock} unit(s) of ${product.name} available in stock.`
+        );
+      }
+      return;
+    }
+
     showCartAlert(product.name, () => {
       navigation.navigate('Cart');
     });

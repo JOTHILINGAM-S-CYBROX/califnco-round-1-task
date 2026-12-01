@@ -21,7 +21,7 @@ import { DeliveryAddress, Order } from '../types';
 import { getDefaultAddress } from '../services/osmService';
 import { getStripePublishableKey, PaymentOptions } from '../services/razorpayService';
 import { sendOrderConfirmationEmail, sendOrderSmsAlert } from '../services/notifications';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, increment, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { AddressPickerModal } from '../components/AddressPickerModal';
 import { RazorpayCheckoutModal } from '../components/RazorpayCheckoutModal';
@@ -75,14 +75,49 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         createdAt: new Date().toISOString(),
       };
 
-      const docRef = await addDoc(collection(db, 'orders'), {
-        ...orderData,
-        createdAtServer: serverTimestamp(),
+      const orderId = await runTransaction(db, async (transaction) => {
+        // Aggregate quantities by unique productId for multi-item safety
+        const qtyByProductId = new Map<string, number>();
+        items.forEach((cartItem) => {
+          const prevQty = qtyByProductId.get(cartItem.product.id) ?? 0;
+          qtyByProductId.set(cartItem.product.id, prevQty + cartItem.quantity);
+        });
+
+        // Firestore transactions require all reads before any writes
+        const productEntries = await Promise.all(
+          Array.from(qtyByProductId.entries()).map(async ([productId, qty]) => {
+            const productRef = doc(db, 'products', productId);
+            const snap = await transaction.get(productRef);
+            return { productRef, qty, snap };
+          })
+        );
+
+        const orderRef = doc(collection(db, 'orders'));
+        transaction.set(orderRef, {
+          ...orderData,
+          createdAtServer: serverTimestamp(),
+        });
+
+        productEntries.forEach(({ productRef, qty, snap }) => {
+          if (!snap.exists()) return;
+          const rawStock = Number(snap.data()?.stock ?? 0);
+          const currentStock = Math.max(0, rawStock);
+          const deduction = Math.min(currentStock, qty);
+          if (deduction > 0) {
+            transaction.update(productRef, {
+              stock: increment(-deduction),
+            });
+          } else if (rawStock < 0) {
+            transaction.update(productRef, { stock: 0 });
+          }
+        });
+
+        return orderRef.id;
       });
 
       const savedOrder: Order = {
         ...orderData,
-        id: docRef.id,
+        id: orderId,
       };
 
       // Trigger real EmailJS + TextBee notifications asynchronously
@@ -109,7 +144,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
     }
   };
 
-  const handlePayNow = () => {
+  const handlePayNow = async () => {
     if (items.length === 0) {
       showWarning('Empty Cart', 'Please add items to cart before proceeding.');
       return;
@@ -124,8 +159,45 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       return;
     }
 
-    setRazorpayKey(keyId);
-    setRazorpayVisible(true);
+    setIsProcessing(true);
+    try {
+      const stockChecks = await Promise.all(
+        items.map(async (cartItem) => {
+          const snap = await getDoc(doc(db, 'products', cartItem.product.id));
+          const liveStock = snap.exists()
+            ? Math.max(0, Number(snap.data()?.stock ?? 0))
+            : Math.max(0, Number(cartItem.product.stock ?? 0));
+          return { cartItem, liveStock };
+        })
+      );
+
+      for (const { cartItem, liveStock } of stockChecks) {
+        if (liveStock <= 0) {
+          showError(
+            'Out of Stock',
+            `${cartItem.product.name} is currently out of stock. Please remove it from your cart.`
+          );
+          return;
+        }
+        if (cartItem.quantity > liveStock) {
+          showError(
+            'Insufficient Stock',
+            `Only ${liveStock} unit(s) of ${cartItem.product.name} available. Please update your cart quantity.`
+          );
+          return;
+        }
+      }
+
+      setRazorpayKey(keyId);
+      setRazorpayVisible(true);
+    } catch (err: any) {
+      showError(
+        'Stock Verification Failed',
+        err?.message || 'Unable to verify product availability right now.'
+      );
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   // Order Success Screen View

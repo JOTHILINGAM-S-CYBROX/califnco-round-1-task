@@ -34,8 +34,8 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const insets = useSafeAreaInsets();
   const { productId } = route.params;
   const { user } = useAuth();
-  const { addToCart } = useCart();
-  const { showCartAlert } = useModal();
+  const { items, addToCart } = useCart();
+  const { showCartAlert, showWarning } = useModal();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [zoomVisible, setZoomVisible] = useState(false);
@@ -59,12 +59,23 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
 
   const handleAddToCart = () => {
-    if (product) {
-      addToCart(product);
-      showCartAlert(product.name, () => {
-        navigation.navigate('Cart');
-      });
+    if (!product) return;
+    const result = addToCart(product);
+    if (!result.ok) {
+      if (result.reason === 'out_of_stock') {
+        showWarning('Out of Stock', 'This product is currently out of stock.');
+      } else {
+        showWarning(
+          'Stock Limit Reached',
+          `Only ${result.availableStock} unit(s) available in stock.`
+        );
+      }
+      return;
     }
+
+    showCartAlert(product.name, () => {
+      navigation.navigate('Cart');
+    });
   };
 
   if (loading || !product) {
@@ -89,6 +100,11 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       ? [product.imageUrl]
       : [];
   const activeImageUrl = galleryImages[selectedImageIdx] || product.imageUrl;
+
+  const availableStock = Math.max(0, Number(product.stock ?? 0));
+  const isOutOfStock = availableStock <= 0;
+  const inCartQty = items.find((i) => i.product.id === product.id)?.quantity ?? 0;
+  const atStockLimit = !isOutOfStock && inCartQty >= availableStock;
 
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
@@ -156,13 +172,42 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
 
         {/* Product Details Section */}
         <View style={styles.detailsCard}>
-          {/* Category & Rating */}
+          {/* Category, Stock & Rating */}
           <View style={styles.badgeRow}>
             <View style={styles.categoryBadge}>
               <Text style={styles.categoryBadgeText}>{product.category}</Text>
             </View>
-            <View style={styles.ratingBadge}>
-              <Text style={styles.starText}>★ {product.rating || '4.8'}</Text>
+            <View style={styles.badgeRightGroup}>
+              <View
+                style={[
+                  styles.stockPill,
+                  isOutOfStock
+                    ? styles.stockPillOut
+                    : availableStock <= 5
+                    ? styles.stockPillLow
+                    : styles.stockPillIn,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.stockPillText,
+                    isOutOfStock
+                      ? styles.stockPillTextOut
+                      : availableStock <= 5
+                      ? styles.stockPillTextLow
+                      : styles.stockPillTextIn,
+                  ]}
+                >
+                  {isOutOfStock
+                    ? 'Out of Stock'
+                    : availableStock <= 5
+                    ? `Only ${availableStock} left`
+                    : `In Stock (${availableStock})`}
+                </Text>
+              </View>
+              <View style={styles.ratingBadge}>
+                <Text style={styles.starText}>★ {product.rating || '4.8'}</Text>
+              </View>
             </View>
           </View>
 
@@ -256,13 +301,24 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         <TouchableOpacity
           style={[
             styles.actionButton,
-            isApprovedDealer ? styles.actionButtonDealer : styles.actionButtonCustomer,
+            isOutOfStock || atStockLimit
+              ? styles.actionButtonDisabled
+              : isApprovedDealer
+              ? styles.actionButtonDealer
+              : styles.actionButtonCustomer,
           ]}
           onPress={handleAddToCart}
+          disabled={isOutOfStock || atStockLimit}
           activeOpacity={0.85}
         >
           <Text style={styles.actionButtonText}>
-            {isApprovedDealer ? 'Add to Bulk Cart' : 'Add to Cart'}
+            {isOutOfStock
+              ? 'Out of Stock'
+              : atStockLimit
+              ? 'Max Stock in Cart'
+              : isApprovedDealer
+              ? 'Add to Bulk Cart'
+              : 'Add to Cart'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -404,6 +460,38 @@ const styles = StyleSheet.create({
     color: '#B45309',
     fontSize: 12,
     fontWeight: '700',
+  },
+  badgeRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  stockPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  stockPillIn: {
+    backgroundColor: '#D1FAE5',
+  },
+  stockPillLow: {
+    backgroundColor: '#FEF3C7',
+  },
+  stockPillOut: {
+    backgroundColor: '#FEE2E2',
+  },
+  stockPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  stockPillTextIn: {
+    color: '#059669',
+  },
+  stockPillTextLow: {
+    color: '#B45309',
+  },
+  stockPillTextOut: {
+    color: '#B91C1C',
   },
   title: {
     fontSize: 20,
@@ -598,6 +686,9 @@ const styles = StyleSheet.create({
   },
   actionButtonDealer: {
     backgroundColor: colors.secondary, // emerald-500 #10B981
+  },
+  actionButtonDisabled: {
+    backgroundColor: '#CBD5E1',
   },
   actionButtonText: {
     color: '#FFFFFF',
