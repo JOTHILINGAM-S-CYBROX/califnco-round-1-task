@@ -1,34 +1,75 @@
 /**
  * Califnco Push & Local Notifications Service
- * Uses expo-notifications and expo-device for permission handling, push token retrieval,
- * foreground presentation, and instant local alerts on order/approval updates.
+ * Uses lazy module loading so missing native modules in Expo Go never crash startup.
  */
 import { Platform } from 'react-native';
-import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
 
 let handlerConfigured = false;
+
+function getHandlerModule(): any {
+  try {
+    return require('expo-notifications/build/NotificationsHandler');
+  } catch {
+    return null;
+  }
+}
+
+function getPermissionsModule(): any {
+  try {
+    return require('expo-notifications/build/NotificationPermissions');
+  } catch {
+    return null;
+  }
+}
+
+function getSchedulerModule(): any {
+  try {
+    return require('expo-notifications/build/scheduleNotificationAsync');
+  } catch {
+    return null;
+  }
+}
+
+function getChannelModule(): any {
+  try {
+    return require('expo-notifications/build/setNotificationChannelAsync');
+  } catch {
+    return null;
+  }
+}
 
 export function configureForegroundNotifications(): void {
   if (handlerConfigured || Platform.OS === 'web') return;
   handlerConfigured = true;
 
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-    }),
-  });
+  try {
+    const handlerMod = getHandlerModule();
+    if (handlerMod?.setNotificationHandler) {
+      handlerMod.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+        }),
+      });
+    }
 
-  if (Platform.OS === 'android') {
-    Notifications.setNotificationChannelAsync('default', {
-      name: 'Califnco Updates',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#0284C7',
-    }).catch(() => {});
+    if (Platform.OS === 'android') {
+      const channelMod = getChannelModule();
+      if (channelMod?.setNotificationChannelAsync) {
+        channelMod
+          .setNotificationChannelAsync('default', {
+            name: 'Califnco Updates',
+            importance: 5, // MAX
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#0284C7',
+          })
+          .catch(() => {});
+      }
+    }
+  } catch {
+    // Graceful no-op if native notification handler is unavailable in current runtime
   }
 }
 
@@ -38,11 +79,16 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
   configureForegroundNotifications();
 
   try {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    const permsMod = getPermissionsModule();
+    if (!permsMod?.getPermissionsAsync || !permsMod?.requestPermissionsAsync) {
+      return null;
+    }
+
+    const { status: existingStatus } = await permsMod.getPermissionsAsync();
     let finalStatus = existingStatus;
 
     if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
+      const { status } = await permsMod.requestPermissionsAsync();
       finalStatus = status;
     }
 
@@ -50,20 +96,33 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
       return null;
     }
 
-    if (!Device.isDevice) {
+    let isPhysicalDevice = true;
+    try {
+      const Device = require('expo-device');
+      isPhysicalDevice = Boolean(Device?.isDevice);
+    } catch {
+      isPhysicalDevice = true;
+    }
+    if (!isPhysicalDevice) {
       return null;
     }
 
-    // Try Expo push token first; fallback to native device push token (FCM/APNs) if no EAS projectId is configured
+    // Attempt Expo / device push token retrieval only if native ExpoApplication is available
     try {
-      const expoToken = await Notifications.getExpoPushTokenAsync();
-      if (expoToken?.data) {
-        return expoToken.data;
+      const expoTokenMod = require('expo-notifications/build/getExpoPushTokenAsync');
+      if (expoTokenMod?.getExpoPushTokenAsync) {
+        const expoToken = await expoTokenMod.getExpoPushTokenAsync();
+        if (expoToken?.data) return expoToken.data;
       }
     } catch {
-      const deviceToken = await Notifications.getDevicePushTokenAsync();
-      if (deviceToken?.data) {
-        return String(deviceToken.data);
+      try {
+        const deviceTokenMod = require('expo-notifications/build/getDevicePushTokenAsync');
+        if (deviceTokenMod?.getDevicePushTokenAsync) {
+          const deviceToken = await deviceTokenMod.getDevicePushTokenAsync();
+          if (deviceToken?.data) return String(deviceToken.data);
+        }
+      } catch {
+        // ExpoApplication native module unavailable in current Expo Go client
       }
     }
   } catch (err) {
@@ -83,7 +142,10 @@ export async function sendLocalNotification(
   configureForegroundNotifications();
 
   try {
-    await Notifications.scheduleNotificationAsync({
+    const schedulerMod = getSchedulerModule();
+    if (!schedulerMod?.scheduleNotificationAsync) return;
+
+    await schedulerMod.scheduleNotificationAsync({
       content: {
         title,
         body,
@@ -93,6 +155,6 @@ export async function sendLocalNotification(
       trigger: null,
     });
   } catch (err) {
-    console.warn('Local notification schedule notice:', err);
+    console.warn('Local notification notice:', err);
   }
 }
