@@ -3,4 +3,20 @@ node_modules/
 .expo/
 dist/
 *.log
+
+# Environment & Secret Files
+.env
 .env.local
+.env.*.local
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+*.pem
+*.key
+
+# Build & TypeScript Artifacts
+*.tsbuildinfo
+next-env.d.ts
+
+# Local AI Tooling
+.agent/
+.gemini/

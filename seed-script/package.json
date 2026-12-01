@@ -10,5 +10,8 @@
   "dependencies": {
     "firebase": "^10.14.1"
   },
-  "private": true
+  "private": true,
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
 }

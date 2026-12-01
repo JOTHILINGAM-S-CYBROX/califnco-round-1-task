@@ -84,3 +84,14 @@ export interface ServiceRequest {
   notes?: string;
   createdAt: string | any;
 }
+
+export interface ProductReview {
+  id?: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string | any;
+}

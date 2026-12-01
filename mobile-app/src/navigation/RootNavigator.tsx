@@ -3,7 +3,7 @@
  * Strictly routes unapproved dealers to PendingApprovalScreen until admin approves.
  */
 import React from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -12,6 +12,7 @@ import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CalifncoLoader } from '../components/CalifncoLoader';
 
 // Screens
 import LoginScreen from '../screens/LoginScreen';
@@ -127,12 +128,7 @@ export const RootNavigator: React.FC = () => {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <View style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Initializing Califnco Water App...</Text>
-      </View>
-    );
+    return <CalifncoLoader />;
   }
 
   return (
@@ -175,18 +171,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
-  },
-  loadingScreen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 14,
-    fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '500',
   },
 });
 

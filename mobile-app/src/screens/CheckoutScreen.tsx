@@ -1,24 +1,39 @@
 /**
- * CheckoutScreen - Order Review, OpenStreetMap Delivery Address & Razorpay Test Payment
- * Writes order to Firestore and automatically triggers EmailJS + TextBee alerts.
+ * CheckoutScreen - Order Review, Interactive OpenStreetMap Pin Picker & Online Payment
+ * Saves deliveryAddress ({ text, lat, lng }) and order details to Firestore.
  */
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   StyleSheet,
   ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
+import * as Location from 'expo-location';
+import { Ionicons } from '@expo/vector-icons';
+
+const OsmMapWebView = WebView as unknown as React.ComponentType<
+  WebViewProps & { ref?: React.Ref<WebView> }
+>;
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useModal } from '../context/ModalContext';
 import { DeliveryAddress, Order } from '../types';
-import { getDefaultAddress } from '../services/osmService';
+import {
+  getDefaultAddress,
+  searchOsmAddress,
+  reverseGeocodeOsm,
+} from '../services/osmService';
 import { getStripePublishableKey, PaymentOptions } from '../services/razorpayService';
 import { sendOrderConfirmationEmail, sendOrderSmsAlert } from '../services/notifications';
 import { collection, doc, getDoc, increment, runTransaction, serverTimestamp } from 'firebase/firestore';
@@ -30,17 +45,301 @@ interface CheckoutScreenProps {
   navigation: any;
 }
 
+function buildLeafletMapHtml(initialLat: number, initialLng: number): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #map { width: 100%; height: 100%; background: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,0.85) !important; color: #64748B !important; }
+    .custom-pin {
+      width: 30px;
+      height: 30px;
+      border-radius: 50% 50% 50% 0;
+      background: #0284C7;
+      border: 3px solid #FFFFFF;
+      transform: rotate(-45deg);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .custom-pin::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function () {
+      var initialLat = ${Number(initialLat) || 13.0588};
+      var initialLng = ${Number(initialLng) || 80.2544};
+      var map = L.map('map', {
+        zoomControl: true,
+        attributionControl: true
+      }).setView([initialLat, initialLng], 15);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      var pinIcon = L.divIcon({
+        className: '',
+        html: '<div class="custom-pin"></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 30]
+      });
+
+      var marker = L.marker([initialLat, initialLng], {
+        draggable: true,
+        icon: pinIcon
+      }).addTo(map);
+
+      function post(payload) {
+        if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      marker.on('dragend', function () {
+        var pos = marker.getLatLng();
+        map.panTo(pos);
+        post({ type: 'PIN_MOVED', lat: pos.lat, lng: pos.lng });
+      });
+
+      map.on('click', function (e) {
+        marker.setLatLng(e.latlng);
+        map.panTo(e.latlng);
+        post({ type: 'PIN_MOVED', lat: e.latlng.lat, lng: e.latlng.lng });
+      });
+
+      window.setPin = function (lat, lng, zoom) {
+        var nextZoom = typeof zoom === 'number' ? zoom : Math.max(map.getZoom(), 15);
+        marker.setLatLng([lat, lng]);
+        map.setView([lat, lng], nextZoom, { animate: true });
+      };
+
+      function handleIncomingMessage(event) {
+        try {
+          var payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (payload && payload.type === 'SET_PIN' && typeof payload.lat === 'number' && typeof payload.lng === 'number') {
+            window.setPin(payload.lat, payload.lng, payload.zoom || 16);
+          }
+        } catch (e) {}
+      }
+
+      window.addEventListener('message', handleIncomingMessage);
+      document.addEventListener('message', handleIncomingMessage);
+    })();
+  </script>
+</body>
+</html>`;
+}
+
 export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { items, totalAmount, totalSavings, clearCart } = useCart();
   const { showWarning, showError } = useModal();
-  const [address, setAddress] = useState<DeliveryAddress>(getDefaultAddress());
+
+  const initialDefault = useMemo(() => getDefaultAddress(), []);
+  const [address, setAddress] = useState<DeliveryAddress>(initialDefault);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [razorpayVisible, setRazorpayVisible] = useState(false);
   const [razorpayKey, setRazorpayKey] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState<Order | null>(null);
+
+  // Interactive Map, GPS, & Inline Search State
+  const webViewRef = useRef<WebView>(null);
+  const mapHtml = useMemo(
+    () => buildLeafletMapHtml(initialDefault.lat, initialDefault.lng),
+    [initialDefault.lat, initialDefault.lng]
+  );
+  const [isMapInteracting, setIsMapInteracting] = useState(false);
+  const [isResolvingPin, setIsResolvingPin] = useState(false);
+  const [isLocatingGps, setIsLocatingGps] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<DeliveryAddress[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const syncMapPin = useCallback((lat: number, lng: number, zoom = 16) => {
+    const safeLat = Number(lat);
+    const safeLng = Number(lng);
+    webViewRef.current?.postMessage(
+      JSON.stringify({ type: 'SET_PIN', lat: safeLat, lng: safeLng, zoom })
+    );
+    webViewRef.current?.injectJavaScript(
+      `if (window.setPin) { window.setPin(${safeLat}, ${safeLng}, ${zoom}); } true;`
+    );
+  }, []);
+
+  // Debounced inline OpenStreetMap address autocomplete
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const results = await searchOsmAddress(trimmed);
+        if (!cancelled) {
+          setSearchResults(results);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsSearching(false);
+        }
+      }
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
+  const resolveAndSetPinAddress = useCallback(async (lat: number, lng: number) => {
+    setAddress((prev) => ({ ...prev, lat, lng }));
+    setIsResolvingPin(true);
+    try {
+      const resolved = await reverseGeocodeOsm(lat, lng);
+      setAddress(resolved);
+    } finally {
+      setIsResolvingPin(false);
+    }
+  }, []);
+
+  const handleSelectAddressResult = useCallback(
+    (selected: DeliveryAddress) => {
+      setAddress(selected);
+      setSearchQuery('');
+      setSearchResults([]);
+      syncMapPin(selected.lat, selected.lng, 16);
+    },
+    [syncMapPin]
+  );
+
+  const handleUseCurrentLocation = useCallback(async () => {
+    setIsLocatingGps(true);
+    try {
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        if (Platform.OS === 'android') {
+          try {
+            await Location.enableNetworkProviderAsync();
+          } catch (err: any) {
+            const msg = String(err?.message || '').toLowerCase();
+            if (!msg.includes('cancel') && !msg.includes('denied')) {
+              Alert.alert(
+                'Enable Location Services',
+                'Turn on device location in Settings to automatically pin your delivery address.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Open Settings', onPress: () => Linking.openSettings() },
+                ]
+              );
+            }
+            return;
+          }
+        } else {
+          Alert.alert(
+            'Enable Location Services',
+            'Turn on Location Services in Settings to automatically pin your delivery address.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            ]
+          );
+          return;
+        }
+      }
+
+      let { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        if (!canAskAgain) {
+          Alert.alert(
+            'Location Permission Required',
+            'Allow location access in app Settings so we can center the delivery pin on your location.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            ]
+          );
+          return;
+        }
+
+        const retry = await Location.requestForegroundPermissionsAsync();
+        status = retry.status;
+        if (status !== 'granted') {
+          if (!retry.canAskAgain) {
+            Alert.alert(
+              'Location Permission Required',
+              'Allow location access in app Settings so we can center the delivery pin on your location.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Open Settings', onPress: () => Linking.openSettings() },
+              ]
+            );
+          }
+          return;
+        }
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const { latitude, longitude } = position.coords;
+      syncMapPin(latitude, longitude, 16);
+      await resolveAndSetPinAddress(latitude, longitude);
+    } catch {
+      Alert.alert(
+        'Location Unavailable',
+        'Unable to read your current GPS location. Open Settings to check permissions or move the map pin manually.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ]
+      );
+    } finally {
+      setIsLocatingGps(false);
+    }
+  }, [resolveAndSetPinAddress, syncMapPin]);
+
+  const handleMapMessage = useCallback(
+    async (event: WebViewMessageEvent) => {
+      try {
+        const data = JSON.parse(event.nativeEvent.data);
+        if (
+          data?.type === 'PIN_MOVED' &&
+          typeof data.lat === 'number' &&
+          typeof data.lng === 'number'
+        ) {
+          await resolveAndSetPinAddress(data.lat, data.lng);
+        }
+      } catch {
+        // ignore malformed bridge messages
+      }
+    },
+    [resolveAndSetPinAddress]
+  );
 
   const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
 
@@ -120,7 +419,6 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         id: orderId,
       };
 
-      // Trigger real EmailJS + TextBee notifications asynchronously
       if (user?.email) {
         sendOrderConfirmationEmail(savedOrder, user.email).catch((e) =>
           console.warn('Email confirmation notice:', e?.message || e)
@@ -240,7 +538,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           </View>
 
           <View style={styles.alertNotifBox}>
-            <Text style={styles.alertNotifTitle}>🔔 Order Confirmation Sent</Text>
+            <Text style={styles.alertNotifTitle}>Order Confirmation Sent</Text>
             <Text style={styles.alertNotifText}>
               • Order receipt emailed to {user?.email || 'your email'}
             </Text>
@@ -286,27 +584,141 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Delivery Address Section */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        scrollEnabled={!isMapInteracting}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Interactive Delivery Address & Map Section */}
         <View style={styles.cardSection}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>📍 Delivery Address</Text>
+            <View style={styles.sectionTitleGroup}>
+              <Ionicons name="location-outline" size={18} color={colors.primary} />
+              <Text style={styles.sectionTitle}>Delivery Address</Text>
+            </View>
             <TouchableOpacity
               onPress={() => setAddressModalVisible(true)}
               style={styles.changeAddressBtn}
+              activeOpacity={0.75}
             >
-              <Text style={styles.changeAddressBtnText}>Change Location</Text>
+              <Text style={styles.changeAddressBtnText}>Full Search</Text>
             </TouchableOpacity>
           </View>
 
+          {/* Inline OpenStreetMap Address Search Autocomplete */}
+          <View style={styles.searchInputRow}>
+            <Ionicons name="search-outline" size={16} color={colors.textMuted} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search street, area, landmark, or PIN code..."
+              placeholderTextColor={colors.textMuted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+            />
+            {isSearching ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : searchQuery.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => {
+                  setSearchQuery('');
+                  setSearchResults([]);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Inline Autocomplete Suggestions */}
+          {searchResults.length > 0 && (
+            <View style={styles.autocompleteDropdown}>
+              {searchResults.map((item, idx) => (
+                <TouchableOpacity
+                  key={`${item.lat}-${item.lng}-${idx}`}
+                  style={[
+                    styles.autocompleteRow,
+                    idx === searchResults.length - 1 && styles.autocompleteRowLast,
+                  ]}
+                  onPress={() => handleSelectAddressResult(item)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="location"
+                    size={15}
+                    color={colors.primary}
+                    style={{ marginTop: 2 }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.autocompleteText} numberOfLines={2}>
+                      {item.text}
+                    </Text>
+                    <Text style={styles.autocompleteCoords}>
+                      {item.lat.toFixed(4)}°, {item.lng.toFixed(4)}°
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
+          {/* Use My Current GPS Location Button */}
+          <TouchableOpacity
+            style={styles.gpsButton}
+            onPress={handleUseCurrentLocation}
+            disabled={isLocatingGps}
+            activeOpacity={0.8}
+          >
+            {isLocatingGps ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name="navigate-outline" size={15} color={colors.primary} />
+            )}
+            <Text style={styles.gpsButtonText}>
+              {isLocatingGps ? 'Detecting GPS Location...' : 'Use My Current Location'}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Interactive OpenStreetMap Pin-Drop Card */}
+          <View
+            style={styles.mapContainer}
+            onTouchStart={() => setIsMapInteracting(true)}
+            onTouchEnd={() => setIsMapInteracting(false)}
+            onTouchCancel={() => setIsMapInteracting(false)}
+          >
+            <OsmMapWebView
+              ref={webViewRef}
+              source={{ html: mapHtml }}
+              style={styles.mapWebView}
+              onMessage={handleMapMessage}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+              nestedScrollEnabled={true}
+              scrollEnabled={false}
+            />
+            <View pointerEvents="none" style={styles.mapHintPill}>
+              <Text style={styles.mapHintText}>Tap map or drag pin to adjust</Text>
+            </View>
+          </View>
+
+          {/* Confirmed Address Readout */}
           <View style={styles.addressDisplayCard}>
-            <Text style={styles.addressName}>{user?.name || 'Customer'}</Text>
+            <View style={styles.addressTopRow}>
+              <Text style={styles.addressName}>{user?.name || 'Customer'}</Text>
+              {isResolvingPin && (
+                <View style={styles.resolvingBadge}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={styles.resolvingText}>Resolving address...</Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.addressText}>{address.text}</Text>
 
             <View style={styles.osmBadgeRow}>
               <View style={styles.osmBadge}>
                 <Text style={styles.osmBadgeText}>
-                  📍 Verified Location: {address.lat.toFixed(4)}, {address.lng.toFixed(4)}
+                  Pinned Coordinates: {address.lat.toFixed(4)}°, {address.lng.toFixed(4)}°
                 </Text>
               </View>
             </View>
@@ -315,7 +727,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
         {/* Order Summary Section */}
         <View style={styles.cardSection}>
-          <Text style={styles.sectionTitle}>🛍️ Items in Order ({items.length})</Text>
+          <Text style={styles.sectionTitle}>Items in Order ({items.length})</Text>
 
           {items.map((item) => (
             <View key={item.product.id} style={styles.orderItemRow}>
@@ -346,7 +758,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
         {/* Payment Method Section */}
         <View style={styles.cardSection}>
-          <Text style={styles.sectionTitle}>💳 Payment Gateway</Text>
+          <Text style={styles.sectionTitle}>Payment Gateway</Text>
 
           <View style={styles.paymentMethodCard}>
             <View style={styles.radioSelected}>
@@ -390,7 +802,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       <AddressPickerModal
         visible={addressModalVisible}
         initialAddress={address}
-        onSelectAddress={(newAddr) => setAddress(newAddr)}
+        onSelectAddress={handleSelectAddressResult}
         onClose={() => setAddressModalVisible(false)}
       />
 
@@ -416,7 +828,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.surface, // pure white behind status bar
+    backgroundColor: colors.surface,
   },
   navBar: {
     flexDirection: 'row',
@@ -447,9 +859,10 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     paddingBottom: 110,
+    backgroundColor: '#F8FAFC',
   },
   cardSection: {
-    backgroundColor: colors.surface, // pure white #FFFFFF
+    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -467,21 +880,122 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  sectionTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.textPrimary,
   },
   changeAddressBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     backgroundColor: '#E0F2FE',
-    borderRadius: 6,
+    borderRadius: 8,
   },
   changeAddressBtnText: {
     fontSize: 12,
     fontWeight: '700',
     color: colors.primary,
+  },
+  searchInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  autocompleteDropdown: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 10,
+    marginBottom: 10,
+    overflow: 'hidden',
+  },
+  autocompleteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  autocompleteRowLast: {
+    borderBottomWidth: 0,
+  },
+  autocompleteText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    lineHeight: 17,
+  },
+  autocompleteCoords: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  gpsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#F0F9FF',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  gpsButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  mapContainer: {
+    height: 210,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    marginBottom: 12,
+    position: 'relative',
+  },
+  mapWebView: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  mapHintPill: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  mapHintText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
   addressDisplayCard: {
     backgroundColor: '#F8FAFC',
@@ -490,11 +1004,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
+  addressTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
   addressName: {
     fontSize: 13,
     fontWeight: '700',
     color: colors.textPrimary,
-    marginBottom: 4,
+  },
+  resolvingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  resolvingText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.primary,
   },
   addressText: {
     fontSize: 13,
@@ -578,7 +1107,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: colors.primary, // sky-600 #0284C7
+    color: colors.primary,
   },
   paymentMethodCard: {
     flexDirection: 'row',
@@ -665,7 +1194,7 @@ const styles = StyleSheet.create({
     flex: 1.3,
     height: 48,
     borderRadius: 12,
-    backgroundColor: colors.secondary, // emerald-500 #10B981
+    backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -677,7 +1206,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  // Success confirmation styles
   successContainer: {
     flex: 1,
     padding: 24,

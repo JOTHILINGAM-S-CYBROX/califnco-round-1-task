@@ -125,7 +125,7 @@ export function ProductViewModal({
                 <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
                   {product.category}
                 </span>
-                <span className="text-xs font-mono text-slate-400">SKU: {product.id}</span>
+                <span className="text-xs tabular-nums text-slate-400">SKU: {product.id}</span>
               </div>
               <h3 className="text-base font-bold text-slate-900 mt-1 truncate">
                 {product.name}
@@ -202,14 +202,14 @@ export function ProductViewModal({
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                   <p className="text-[11px] font-semibold text-slate-500">Retail MRP</p>
-                  <p className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+                  <p className="text-lg font-bold tabular-nums text-slate-900 mt-0.5">
                     ₹{product.retailPrice.toLocaleString('en-IN')}
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
                   <p className="text-[11px] font-semibold text-emerald-700">Wholesale Rate</p>
                   <div className="flex items-baseline gap-2 mt-0.5">
-                    <p className="text-lg font-bold font-mono text-emerald-700">
+                    <p className="text-lg font-bold tabular-nums text-emerald-700">
                       ₹{product.wholesalePrice.toLocaleString('en-IN')}
                     </p>
                     <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
@@ -222,19 +222,19 @@ export function ProductViewModal({
               <div className="grid grid-cols-3 gap-3 text-xs">
                 <div className="p-3 rounded-xl border border-slate-200 bg-white">
                   <p className="text-slate-400 font-medium">Bulk Min Qty</p>
-                  <p className="font-bold text-slate-900 mt-0.5 font-mono">
+                  <p className="font-bold text-slate-900 mt-0.5 tabular-nums">
                     {product.minBulkQty} units
                   </p>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 bg-white">
                   <p className="text-slate-400 font-medium">Stock Level</p>
-                  <p className="font-bold text-slate-900 mt-0.5 font-mono">
+                  <p className="font-bold text-slate-900 mt-0.5 tabular-nums">
                     {product.stock} units
                   </p>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 bg-white">
                   <p className="text-slate-400 font-medium">Rating</p>
-                  <p className="font-bold text-slate-900 mt-0.5 font-mono">
+                  <p className="font-bold text-slate-900 mt-0.5 tabular-nums">
                     ★ {product.rating || 4.8}
                   </p>
                 </div>
@@ -570,7 +570,7 @@ export function ProductFormModal({
                 onChange={(e) => setSku(e.target.value)}
                 disabled={mode === 'edit'}
                 placeholder="purifier-56"
-                className="w-full h-9 px-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-slate-50 border border-slate-200 rounded-lg text-slate-900 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -614,7 +614,7 @@ export function ProductFormModal({
                 value={retailPrice}
                 onChange={(e) => setRetailPrice(e.target.value)}
                 placeholder="14999"
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -628,7 +628,7 @@ export function ProductFormModal({
                 value={wholesalePrice}
                 onChange={(e) => setWholesalePrice(e.target.value)}
                 placeholder="9499"
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -641,7 +641,7 @@ export function ProductFormModal({
                 min="1"
                 value={minBulkQty}
                 onChange={(e) => setMinBulkQty(e.target.value)}
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -654,7 +654,7 @@ export function ProductFormModal({
                 min="0"
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -669,7 +669,7 @@ export function ProductFormModal({
                 max="5"
                 value={rating}
                 onChange={(e) => setRating(e.target.value)}
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                className="w-full h-9 px-3 text-xs tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
               />
             </div>
 
@@ -760,8 +760,8 @@ export function ProductFormModal({
                     key={`${stat.fileName}-${i}`}
                     className="flex flex-wrap items-center justify-between text-[11px] text-emerald-900 bg-white/80 px-2.5 py-1 rounded-lg border border-emerald-100"
                   >
-                    <span className="font-mono truncate max-w-[200px]">{stat.fileName}</span>
-                    <span className="font-mono">
+                    <span className="tabular-nums truncate max-w-[200px]">{stat.fileName}</span>
+                    <span className="tabular-nums">
                       {formatBytes(stat.originalBytes)} ({stat.originalMegapixels} MP) &rarr;{' '}
                       <strong>
                         {formatBytes(stat.compressedBytes)} ({stat.megapixels} MP)
@@ -956,7 +956,7 @@ export function ProductDeleteModal({
             <ProductThumb src={product.imageUrl} alt={product.name} className="w-10 h-10 rounded-lg" />
             <div className="min-w-0">
               <p className="text-xs font-bold text-slate-900 truncate">{product.name}</p>
-              <p className="text-[11px] font-mono text-slate-500">
+              <p className="text-[11px] tabular-nums text-slate-500">
                 SKU: {product.id} &middot; ₹{product.retailPrice.toLocaleString('en-IN')}
               </p>
             </div>

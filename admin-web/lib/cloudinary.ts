@@ -23,7 +23,7 @@ const STORAGE_KEY = 'califnco_cloudinary_config';
 
 export const CLOUDINARY_FREE_CREDITS_MONTHLY = 25;
 export const CLOUDINARY_GB_PER_CREDIT = 1; // 1 credit = 1 GB storage OR 1 GB bandwidth OR 1,000 transformations
-export const MIN_PRODUCT_IMAGES = 4;
+export const MIN_PRODUCT_IMAGES = 1;
 export const MAX_PRODUCT_IMAGES = 8;
 
 export function getCloudinaryConfig(): CloudinaryConfig {

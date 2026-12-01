@@ -18,6 +18,14 @@ export interface NotificationResult {
   error?: string;
 }
 
+export function formatShortOrderId(rawId?: string): string {
+  const cleaned = (rawId || '').trim();
+  if (!cleaned) {
+    return 'CAL-ORDER';
+  }
+  return `CAL-${cleaned.slice(-6).toUpperCase()}`;
+}
+
 async function dispatchTextBeeSms(
   recipientPhone: string,
   message: string
@@ -79,10 +87,10 @@ export const sendOrderConfirmationEmail = async (
   const emailParams: EmailJsParams = {
     to_name: order.userName || 'Customer',
     to_email: recipientEmail,
-    order_id: order.id || 'CALIFNCO-ORD',
+    order_id: formatShortOrderId(order.id),
     order_total: '₹' + order.totalAmount.toLocaleString('en-IN'),
     item_count: order.items.reduce((acc, i) => acc + i.quantity, 0),
-    delivery_address: order.deliveryAddress.text,
+    delivery_address: (order.deliveryAddress?.text || '').trim(),
   };
 
   const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
@@ -110,8 +118,27 @@ export const sendOrderSmsAlert = async (
   order: Order,
   recipientPhone: string
 ): Promise<NotificationResult> => {
-  const smsText = `Califnco Alert: Order #${order.id || 'ORD'} confirmed! Amount: ₹${order.totalAmount.toLocaleString('en-IN')}. Delivery to: ${order.deliveryAddress.text.substring(0, 40)}... Track in app.`;
-  return dispatchTextBeeSms(recipientPhone, smsText);
+  const shortId = formatShortOrderId(order.id);
+  const customerName = (order.userName || 'Customer').trim();
+  const itemSummary =
+    order.items.length === 0
+      ? 'Order items'
+      : order.items.length === 1
+        ? `${order.items[0].name} (x${order.items[0].quantity})`
+        : `${order.items[0].name} +${order.items.length - 1} more`;
+  const deliveryAddress = (order.deliveryAddress?.text || '').trim();
+
+  const lines = [
+    'Califnco Order Confirmed!',
+    `Customer: ${customerName}`,
+    `Order ID: #${shortId}`,
+    `Items: ${itemSummary}`,
+    `Total: ₹${order.totalAmount.toLocaleString('en-IN')}`,
+    ...(deliveryAddress ? [`Delivery: ${deliveryAddress}`] : []),
+    'Thank you for shopping with Califnco.',
+  ];
+
+  return dispatchTextBeeSms(recipientPhone, lines.join('\n'));
 };
 
 export const sendServiceRequestSms = async (

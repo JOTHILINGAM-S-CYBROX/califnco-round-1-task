@@ -1,41 +1,54 @@
 /**
  * Califnco Push & Local Notifications Service
- * Uses lazy module loading so missing native modules in Expo Go never crash startup.
+ * Checks native module availability via requireOptionalNativeModule before loading
+ * submodules so missing native modules (e.g. in Expo Go) never trigger Metro fatal errors.
  */
 import { Platform } from 'react-native';
+import { isRunningInExpoGo, requireOptionalNativeModule } from 'expo';
 
 let handlerConfigured = false;
 
-function getHandlerModule(): any {
+function hasNativeModules(...moduleNames: string[]): boolean {
   try {
-    return require('expo-notifications/build/NotificationsHandler');
+    return moduleNames.every((name) => Boolean(requireOptionalNativeModule(name)));
+  } catch {
+    return false;
+  }
+}
+
+function safeRequire(moduleNames: string[], loader: () => any): any {
+  if (!hasNativeModules(...moduleNames)) {
+    return null;
+  }
+  try {
+    return loader();
   } catch {
     return null;
   }
+}
+
+function getHandlerModule(): any {
+  return safeRequire(['ExpoNotificationsHandlerModule'], () =>
+    require('expo-notifications/build/NotificationsHandler')
+  );
 }
 
 function getPermissionsModule(): any {
-  try {
-    return require('expo-notifications/build/NotificationPermissions');
-  } catch {
-    return null;
-  }
+  return safeRequire(['ExpoNotificationPermissionsModule'], () =>
+    require('expo-notifications/build/NotificationPermissions')
+  );
 }
 
 function getSchedulerModule(): any {
-  try {
-    return require('expo-notifications/build/scheduleNotificationAsync');
-  } catch {
-    return null;
-  }
+  return safeRequire(['ExpoNotificationScheduler'], () =>
+    require('expo-notifications/build/scheduleNotificationAsync')
+  );
 }
 
 function getChannelModule(): any {
-  try {
-    return require('expo-notifications/build/setNotificationChannelAsync');
-  } catch {
-    return null;
-  }
+  return safeRequire(['ExpoNotificationChannelManager'], () =>
+    require('expo-notifications/build/setNotificationChannelAsync')
+  );
 }
 
 export function configureForegroundNotifications(): void {
@@ -96,33 +109,40 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
       return null;
     }
 
-    let isPhysicalDevice = true;
-    try {
-      const Device = require('expo-device');
-      isPhysicalDevice = Boolean(Device?.isDevice);
-    } catch {
-      isPhysicalDevice = true;
-    }
+    const Device = safeRequire(['ExpoDevice'], () => require('expo-device'));
+    const isPhysicalDevice = Device ? Boolean(Device.isDevice) : true;
     if (!isPhysicalDevice) {
       return null;
     }
 
-    // Attempt Expo / device push token retrieval only if native ExpoApplication is available
-    try {
-      const expoTokenMod = require('expo-notifications/build/getExpoPushTokenAsync');
-      if (expoTokenMod?.getExpoPushTokenAsync) {
+    // Remote push notifications were removed from Android Expo Go in SDK 53+
+    if (Platform.OS === 'android' && isRunningInExpoGo()) {
+      return null;
+    }
+
+    // Attempt Expo / device push token retrieval only when required native modules exist
+    const expoTokenMod = safeRequire(
+      ['ExpoApplication', 'ExpoPushTokenManager', 'NotificationsServerRegistrationModule'],
+      () => require('expo-notifications/build/getExpoPushTokenAsync')
+    );
+    if (expoTokenMod?.getExpoPushTokenAsync) {
+      try {
         const expoToken = await expoTokenMod.getExpoPushTokenAsync();
         if (expoToken?.data) return expoToken.data;
-      }
-    } catch {
-      try {
-        const deviceTokenMod = require('expo-notifications/build/getDevicePushTokenAsync');
-        if (deviceTokenMod?.getDevicePushTokenAsync) {
-          const deviceToken = await deviceTokenMod.getDevicePushTokenAsync();
-          if (deviceToken?.data) return String(deviceToken.data);
-        }
       } catch {
-        // ExpoApplication native module unavailable in current Expo Go client
+        // Fall through to device push token fallback
+      }
+    }
+
+    const deviceTokenMod = safeRequire(['ExpoPushTokenManager'], () =>
+      require('expo-notifications/build/getDevicePushTokenAsync')
+    );
+    if (deviceTokenMod?.getDevicePushTokenAsync) {
+      try {
+        const deviceToken = await deviceTokenMod.getDevicePushTokenAsync();
+        if (deviceToken?.data) return String(deviceToken.data);
+      } catch {
+        // Native push token modules unavailable in current runtime
       }
     }
   } catch (err) {
