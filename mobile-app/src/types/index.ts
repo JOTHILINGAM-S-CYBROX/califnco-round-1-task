@@ -26,6 +26,7 @@ export interface Product {
   wholesalePrice: number;
   minBulkQty: number;
   imageUrl: string;
+  images?: string[];
   stock: number;
   description: string;
   specifications?: Record<string, string>;

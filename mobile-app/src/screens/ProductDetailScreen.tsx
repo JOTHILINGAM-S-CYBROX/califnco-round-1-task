@@ -39,6 +39,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [zoomVisible, setZoomVisible] = useState(false);
+  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
 
   const isApprovedDealer = user?.role === 'dealer' && user?.isApproved;
 
@@ -48,6 +49,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       const data = await getProductById(productId);
       if (data) {
         setProduct(data);
+        setSelectedImageIdx(0);
       }
       setLoading(false);
     };
@@ -80,6 +82,14 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
     ((product.retailPrice - product.wholesalePrice) / product.retailPrice) * 100
   );
 
+  const galleryImages =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : product.imageUrl
+      ? [product.imageUrl]
+      : [];
+  const activeImageUrl = galleryImages[selectedImageIdx] || product.imageUrl;
+
   return (
     <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
       <StatusBar style="dark" />
@@ -103,7 +113,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
         {/* Large Product Image with Lightbox Trigger */}
         <View style={styles.imageContainer}>
           <Image
-            source={{ uri: product.imageUrl }}
+            source={{ uri: activeImageUrl }}
             style={styles.heroImage}
             resizeMode="cover"
           />
@@ -116,6 +126,33 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
             <Text style={styles.zoomButtonText}>🔍 Tap to Zoom & Inspect</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Multi-image Thumbnail Strip (when 2+ images exist) */}
+        {galleryImages.length > 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.thumbStrip}
+          >
+            {galleryImages.map((imgUrl, idx) => (
+              <TouchableOpacity
+                key={`${imgUrl}-${idx}`}
+                onPress={() => setSelectedImageIdx(idx)}
+                activeOpacity={0.8}
+                style={[
+                  styles.thumbBox,
+                  idx === selectedImageIdx && styles.thumbBoxActive,
+                ]}
+              >
+                <Image
+                  source={{ uri: imgUrl }}
+                  style={styles.thumbImage}
+                  resizeMode="cover"
+                />
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
         {/* Product Details Section */}
         <View style={styles.detailsCard}>
@@ -233,7 +270,7 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
       {/* Lightbox Modal */}
       <ImageZoomModal
         visible={zoomVisible}
-        imageUrl={product.imageUrl}
+        imageUrl={activeImageUrl}
         title={product.name}
         category={product.category}
         onClose={() => setZoomVisible(false)}
@@ -306,6 +343,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: colors.primary,
+  },
+  thumbStrip: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 28,
+    gap: 10,
+    backgroundColor: '#F8FAFC',
+  },
+  thumbBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 10,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  thumbBoxActive: {
+    borderColor: colors.primary,
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
   },
   detailsCard: {
     padding: 20,

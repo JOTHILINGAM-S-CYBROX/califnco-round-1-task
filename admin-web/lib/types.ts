@@ -26,9 +26,12 @@ export interface Product {
   wholesalePrice: number;
   minBulkQty: number;
   imageUrl: string;
+  images?: string[];
   stock: number;
   description: string;
+  specifications?: Record<string, string>;
   rating?: number;
+  updatedAt?: string;
 }
 
 export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
