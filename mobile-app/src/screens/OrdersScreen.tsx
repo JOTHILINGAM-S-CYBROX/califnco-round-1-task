@@ -152,7 +152,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
 
         {/* Transaction ID */}
         <View style={styles.txnRow}>
-          <Text style={styles.txnText}>Payment ID: {item.paymentId || 'pay_test_verified'}</Text>
+          <Text style={styles.txnText}>Payment ID: {item.paymentId || 'N/A'}</Text>
         </View>
       </View>
     );

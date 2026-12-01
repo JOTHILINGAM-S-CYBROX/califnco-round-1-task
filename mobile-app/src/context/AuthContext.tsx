@@ -21,8 +21,6 @@ interface AuthContextType {
   register: (name: string, email: string, phone: string, role: UserRole, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
-  mockLoginAsDealer: (approved?: boolean) => void;
-  mockLoginAsCustomer: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -147,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           await signOut(auth);
         } catch (authErr) {
-          // Ignore if user session was already cleared or using demo login
+          // Ignore if user session was already cleared
         }
       }
     } catch (err: any) {
@@ -171,31 +169,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Mock dev helpers for instant testing
-  const mockLoginAsDealer = (approved: boolean = false) => {
-    setUser({
-      uid: 'dealer_test_uid_123',
-      name: 'South Water Tech Dealers',
-      email: 'dealer@califnco.com',
-      phone: '+91 98765 43210',
-      role: 'dealer',
-      isApproved: approved,
-      createdAt: new Date().toISOString()
-    });
-  };
-
-  const mockLoginAsCustomer = () => {
-    setUser({
-      uid: 'customer_test_uid_456',
-      name: 'Ramesh Kumar',
-      email: 'customer@califnco.com',
-      phone: '+91 91234 56789',
-      role: 'customer',
-      isApproved: true,
-      createdAt: new Date().toISOString()
-    });
-  };
-
   return (
     <AuthContext.Provider value={{
       user,
@@ -204,9 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       login,
       register,
       logout,
-      refreshUser,
-      mockLoginAsDealer,
-      mockLoginAsCustomer
+      refreshUser
     }}>
       {children}
     </AuthContext.Provider>

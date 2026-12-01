@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 import Sidebar, { NavTab } from '@/components/Sidebar';
 import Header from '@/components/Header';
 import StatsOverview from '@/components/StatsOverview';
@@ -8,11 +12,56 @@ import OrdersTable from '@/components/OrdersTable';
 import DealerApprovalDesk from '@/components/DealerApprovalDesk';
 import ServiceDeskManager from '@/components/ServiceDeskManager';
 import CatalogOverview from '@/components/CatalogOverview';
+import { Loader2 } from 'lucide-react';
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const [authorized, setAuthorized] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<NavTab>('orders');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setAuthorized(false);
+        setCheckingAuth(false);
+        router.replace('/');
+        return;
+      }
+
+      try {
+        const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData && userData.role === 'admin') {
+          setAuthorized(true);
+        } else {
+          await signOut(auth);
+          setAuthorized(false);
+          router.replace('/');
+        }
+      } catch {
+        setAuthorized(false);
+        router.replace('/');
+      } finally {
+        setCheckingAuth(false);
+      }
+    });
+
+    return () => unsub();
+  }, [router]);
+
+  if (checkingAuth || !authorized) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-xl px-6 py-5 shadow-card flex items-center gap-3 text-sm font-medium text-slate-700">
+          <Loader2 className="w-4 h-4 text-sky-600 animate-spin" />
+          <span>Verifying administrator session...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">

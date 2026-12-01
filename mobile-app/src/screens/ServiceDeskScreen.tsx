@@ -39,7 +39,7 @@ const ISSUE_TYPES = [
 export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { showWarning, showSuccess } = useModal();
+  const { showWarning, showSuccess, showError } = useModal();
   const [activeTab, setActiveTab] = useState<'book' | 'history'>('book');
 
   // Booking Form State
@@ -110,10 +110,10 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
 
     setSubmitting(true);
 
-    const newRequest: ServiceRequest = {
-      userId: user?.uid || 'guest_user',
+    const requestData: Omit<ServiceRequest, 'id'> = {
+      userId: user?.uid || '',
       userName: user?.name || 'Customer',
-      phone: user?.phone || '+91 98765 43210',
+      phone: user?.phone || '',
       productName: productName.trim(),
       issueType: selectedIssue as any,
       preferredDate,
@@ -122,45 +122,44 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
       createdAt: new Date().toISOString(),
     };
 
-    newRequest.id = 'SRV-' + Math.floor(10000 + Math.random() * 90000);
-
     try {
-      const firestorePromise = addDoc(collection(db, 'serviceRequests'), {
-        ...newRequest,
+      const docRef = await addDoc(collection(db, 'serviceRequests'), {
+        ...requestData,
         createdAtServer: serverTimestamp(),
       });
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Firestore timeout')), 1500)
+
+      const savedRequest: ServiceRequest = {
+        ...requestData,
+        id: docRef.id,
+      };
+
+      setRequests((prev) => {
+        if (prev.some((r) => r.id === savedRequest.id)) {
+          return prev;
+        }
+        return [savedRequest, ...prev];
+      });
+
+      if (savedRequest.phone) {
+        sendServiceRequestSms(savedRequest).catch((e) =>
+          console.warn('SMS dispatch note:', e?.message || e)
+        );
+      }
+
+      setProductName('');
+      setNotes('');
+
+      showSuccess(
+        'Service Booked!',
+        `Your request for ${savedRequest.productName} has been registered.`,
+        'View Tickets',
+        () => setActiveTab('history')
       );
-      const docRef = (await Promise.race([firestorePromise, timeoutPromise])) as any;
-      if (docRef?.id) {
-        newRequest.id = docRef.id;
-      }
-    } catch (dbErr) {
-      console.log('Ticket registered locally with ID:', newRequest.id);
+    } catch (err: any) {
+      showError('Booking Failed', err?.message || 'Unable to submit service request. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setRequests((prev) => {
-      if (prev.some((r) => r.id === newRequest.id)) {
-        return prev;
-      }
-      return [newRequest, ...prev];
-    });
-
-    // Trigger SMS notification alert in background
-    sendServiceRequestSms(newRequest).catch((e) =>
-      console.warn('SMS dispatch note:', e?.message || e)
-    );
-
-    setSubmitting(false);
-    setProductName('');
-    setNotes('');
-
-    showSuccess(
-      'Service Booked!',
-      `Your request for ${newRequest.productName} has been registered. An SMS confirmation was dispatched to ${newRequest.phone}.`,
-      'View Tickets',
-      () => setActiveTab('history')
-    );
   };
 
   const getStatusBadge = (status: ServiceStatus) => {

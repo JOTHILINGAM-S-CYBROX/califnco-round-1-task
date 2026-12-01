@@ -7,7 +7,7 @@ Califnco Water Purifier E-Commerce & AI Automation system:
 - `/seed-script`: Node.js firebase-admin script to seed 55 water purifier products.
 - Shared Firebase: Authentication (Email/Password), Firestore (real-time `onSnapshot`), FCM.
 
-## Design Rules
+## UI & Architecture Standards
 - Strict clean, crisp multi-color light theme:
   - Pure white cards (`#FFFFFF`)
   - Slate-50 background (`#F8FAFC`)
@@ -16,6 +16,7 @@ Califnco Water Purifier E-Commerce & AI Automation system:
   - NO heavy gradients
   - Smooth micro-animations and image zoom lightbox modal.
   - NEVER render internal infrastructure names, SDK/vendor names (Firebase, Firestore, Cloudinary, EmailJS, TextBee), sync status pills, or 'Configure / Setup Now' banners anywhere in the user-facing mobile app or admin web UI.
+  - NEVER include 'Demo Login' buttons, mock auth bypasses, '+ Simulate Order / Application / Ticket' generator buttons, simulated payment/SMS stubs, hardcoded trend percentages, or internal SDK/infrastructure labels (Firebase, Firestore, Cloudinary, EmailJS, TextBee, Synced, Setup Now) anywhere in the mobile app or admin web panel.
 
 ## GSD Workflow Rules
 - Project planning state is tracked under `.planning/`.

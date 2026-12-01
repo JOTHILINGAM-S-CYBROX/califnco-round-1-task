@@ -27,7 +27,7 @@ interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const { login, mockLoginAsCustomer, mockLoginAsDealer } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -185,41 +185,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                 <Text style={styles.registerLink}>Create Account</Text>
               </TouchableOpacity>
             </View>
-          </View>
-
-          {/* Quick Demo Logins Container */}
-          <View style={styles.demoSection}>
-            <Text style={styles.demoSectionTitle}>⚡ Quick Demo Sign In</Text>
-
-            <TouchableOpacity
-              style={styles.demoButtonCustomer}
-              onPress={mockLoginAsCustomer}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.demoButtonCustomerText}>
-                Demo as Retail Customer
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.demoButtonDealer}
-              onPress={() => mockLoginAsDealer(true)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.demoButtonDealerText}>
-                Demo as Approved Dealer (Wholesale Active)
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.demoButtonPending}
-              onPress={() => mockLoginAsDealer(false)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.demoButtonPendingText}>
-                Demo as Unapproved Dealer (Pending Screen)
-              </Text>
-            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -398,60 +363,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.primary,
-  },
-  demoSection: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  demoSectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 12,
-  },
-  demoButtonCustomer: {
-    backgroundColor: '#F0F9FF',
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  demoButtonCustomerText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  demoButtonDealer: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  demoButtonDealerText: {
-    color: colors.secondaryDark,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  demoButtonPending: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  demoButtonPendingText: {
-    color: '#D97706',
-    fontSize: 12,
-    fontWeight: '700',
   },
 });
 

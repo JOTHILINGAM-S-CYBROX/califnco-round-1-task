@@ -1,6 +1,6 @@
 /**
  * Califnco Automated Notifications Service
- * Multi-channel alerts using EmailJS (Email) and TextBee (SMS Gateway).
+ * Dispatches live EmailJS emails and TextBee SMS messages using environment credentials.
  */
 import { Order, ServiceRequest } from '../types';
 
@@ -13,13 +13,68 @@ interface EmailJsParams {
   delivery_address: string;
 }
 
+export interface NotificationResult {
+  success: boolean;
+  error?: string;
+}
+
+async function dispatchTextBeeSms(
+  recipientPhone: string,
+  message: string
+): Promise<NotificationResult> {
+  const apiKey = (process.env.EXPO_PUBLIC_TEXTBEE_API_KEY || '').trim();
+  const deviceId = (process.env.EXPO_PUBLIC_TEXTBEE_DEVICE_ID || '').trim();
+
+  if (!apiKey || !deviceId || apiKey.includes('your_textbee') || deviceId.includes('your_textbee')) {
+    return {
+      success: false,
+      error: 'TextBee credentials (EXPO_PUBLIC_TEXTBEE_API_KEY / EXPO_PUBLIC_TEXTBEE_DEVICE_ID) are not configured.',
+    };
+  }
+
+  const response = await fetch(
+    `https://api.textbee.dev/api/v1/gateway/devices/${encodeURIComponent(deviceId)}/send-sms`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        recipients: [recipientPhone],
+        message,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`TextBee SMS error (${response.status}): ${errText || 'Request failed'}`);
+  }
+
+  return { success: true };
+}
+
 export const sendOrderConfirmationEmail = async (
   order: Order,
   recipientEmail: string
-): Promise<{ success: boolean; simulated?: boolean }> => {
-  const serviceId = process.env.EXPO_PUBLIC_EMAILJS_SERVICE_ID;
-  const templateId = process.env.EXPO_PUBLIC_EMAILJS_TEMPLATE_ID;
-  const publicKey = process.env.EXPO_PUBLIC_EMAILJS_PUBLIC_KEY;
+): Promise<NotificationResult> => {
+  const serviceId = (process.env.EXPO_PUBLIC_EMAILJS_SERVICE_ID || '').trim();
+  const templateId = (process.env.EXPO_PUBLIC_EMAILJS_TEMPLATE_ID || '').trim();
+  const publicKey = (process.env.EXPO_PUBLIC_EMAILJS_PUBLIC_KEY || '').trim();
+
+  if (
+    !serviceId ||
+    !templateId ||
+    !publicKey ||
+    serviceId.includes('your_service') ||
+    templateId.includes('your_template')
+  ) {
+    return {
+      success: false,
+      error: 'EmailJS credentials (EXPO_PUBLIC_EMAILJS_*) are not configured.',
+    };
+  }
 
   const emailParams: EmailJsParams = {
     to_name: order.userName || 'Customer',
@@ -30,100 +85,40 @@ export const sendOrderConfirmationEmail = async (
     delivery_address: order.deliveryAddress.text,
   };
 
-  // If live credentials are provided, call EmailJS REST API
-  if (serviceId && templateId && publicKey) {
-    try {
-      const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          service_id: serviceId,
-          template_id: templateId,
-          user_id: publicKey,
-          template_params: emailParams,
-        }),
-      });
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      service_id: serviceId,
+      template_id: templateId,
+      user_id: publicKey,
+      template_params: emailParams,
+    }),
+  });
 
-      if (response.ok) {
-        console.log('✓ EmailJS Order Confirmation dispatched to:', recipientEmail);
-        return { success: true };
-      }
-    } catch (err: any) {
-      console.warn('EmailJS API fetch notice:', err.message);
-    }
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`EmailJS error (${response.status}): ${errText || 'Request failed'}`);
   }
 
-  // Graceful simulation log for development & evaluation
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(' [SIMULATED EMAILJS ALERT] Order Confirmation Sent');
-  console.log(` To: ${recipientEmail}`);
-  console.log(` Subject: Califnco Order Confirmation #${emailParams.order_id}`);
-  console.log(` Total Amount: ${emailParams.order_total} (${emailParams.item_count} items)`);
-  console.log(` Delivery: ${emailParams.delivery_address}`);
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-  return { success: true, simulated: true };
+  return { success: true };
 };
 
 export const sendOrderSmsAlert = async (
   order: Order,
   recipientPhone: string
-): Promise<{ success: boolean; simulated?: boolean }> => {
-  const apiKey = process.env.EXPO_PUBLIC_TEXTBEE_API_KEY;
-  const deviceId = process.env.EXPO_PUBLIC_TEXTBEE_DEVICE_ID;
-
+): Promise<NotificationResult> => {
   const smsText = `Califnco Alert: Order #${order.id || 'ORD'} confirmed! Amount: ₹${order.totalAmount.toLocaleString('en-IN')}. Delivery to: ${order.deliveryAddress.text.substring(0, 40)}... Track in app.`;
-
-  if (apiKey && deviceId) {
-    try {
-      const response = await fetch(
-        `https://api.textbee.dev/api/v1/gateway/devices/${deviceId}/sendSMS`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey,
-          },
-          body: JSON.stringify({
-            recipients: [recipientPhone],
-            message: smsText,
-          }),
-        }
-      );
-
-      if (response.ok) {
-        console.log('✓ TextBee SMS dispatched to:', recipientPhone);
-        return { success: true };
-      }
-    } catch (err: any) {
-      console.warn('TextBee SMS API fetch notice:', err.message);
-    }
-  }
-
-  // Graceful simulation log
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(' [SIMULATED TEXTBEE SMS ALERT]');
-  console.log(` Recipient: ${recipientPhone}`);
-  console.log(` Message: "${smsText}"`);
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-  return { success: true, simulated: true };
+  return dispatchTextBeeSms(recipientPhone, smsText);
 };
 
 export const sendServiceRequestSms = async (
   request: ServiceRequest
-): Promise<{ success: boolean; simulated?: boolean }> => {
+): Promise<NotificationResult> => {
   const smsMessage = `Califnco Service: Request for ${request.productName} (${request.issueType}) booked for ${request.preferredDate}. Technician will contact ${request.phone}.`;
-
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(' [SIMULATED TEXTBEE SMS] Service Request Booked');
-  console.log(` Recipient: ${request.phone}`);
-  console.log(` Message: "${smsMessage}"`);
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-
-  return { success: true, simulated: true };
+  return dispatchTextBeeSms(request.phone, smsMessage);
 };
 
 export default {

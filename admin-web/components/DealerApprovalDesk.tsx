@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { User } from '@/lib/types';
 import {
@@ -12,7 +12,6 @@ import {
   Phone,
   Mail,
   ShieldCheck,
-  Sparkles,
   Search,
   Filter,
   Check,
@@ -59,26 +58,6 @@ export default function DealerApprovalDesk() {
       alert('Error updating dealer approval: ' + err.message);
     } finally {
       setUpdatingUid(null);
-    }
-  };
-
-  const handleCreateSampleDealer = async () => {
-    const mockUid = 'dealer_' + Math.random().toString(36).substring(2, 9);
-    const mockDealer: User = {
-      uid: mockUid,
-      name: 'AquaTech Water Solutions Pvt Ltd',
-      email: 'partners@aquatechwater.in',
-      phone: '+91 98401 22345',
-      role: 'dealer',
-      isApproved: false,
-      referralCode: 'AQUA88',
-      createdAt: new Date().toISOString(),
-    };
-
-    try {
-      await setDoc(doc(db, 'users', mockUid), mockDealer);
-    } catch (e: any) {
-      setDealers((prev) => [mockDealer, ...prev]);
     }
   };
 
@@ -130,14 +109,6 @@ export default function DealerApprovalDesk() {
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
             />
           </div>
-
-          <button
-            onClick={handleCreateSampleDealer}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shadow-2xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-            <span>+ Simulate Application</span>
-          </button>
         </div>
       </div>
 
@@ -200,16 +171,9 @@ export default function DealerApprovalDesk() {
               <div>
                 <h4 className="text-sm font-bold text-slate-800">No partner registrations found</h4>
                 <p className="text-xs text-slate-400 mt-1">
-                  Register as a wholesale dealer in the mobile app, or click below to simulate an incoming B2B application.
+                  New wholesale dealer applications submitted through the mobile app will appear here in real time.
                 </p>
               </div>
-              <button
-                onClick={handleCreateSampleDealer}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Simulate B2B Application</span>
-              </button>
             </div>
           </div>
         ) : (

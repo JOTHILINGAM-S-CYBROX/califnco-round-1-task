@@ -19,11 +19,12 @@ import { useCart } from '../context/CartContext';
 import { useModal } from '../context/ModalContext';
 import { DeliveryAddress, Order } from '../types';
 import { getDefaultAddress } from '../services/osmService';
-import { processRazorpayPayment } from '../services/razorpayService';
+import { getRazorpayKeyId, PaymentOptions } from '../services/razorpayService';
 import { sendOrderConfirmationEmail, sendOrderSmsAlert } from '../services/notifications';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { AddressPickerModal } from '../components/AddressPickerModal';
+import { RazorpayCheckoutModal } from '../components/RazorpayCheckoutModal';
 
 interface CheckoutScreenProps {
   navigation: any;
@@ -36,38 +37,28 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   const { showWarning, showError } = useModal();
   const [address, setAddress] = useState<DeliveryAddress>(getDefaultAddress());
   const [addressModalVisible, setAddressModalVisible] = useState(false);
+  const [razorpayVisible, setRazorpayVisible] = useState(false);
+  const [razorpayKey, setRazorpayKey] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState<Order | null>(null);
 
   const formatINR = (val: number) => '₹' + val.toLocaleString('en-IN');
 
-  const handlePayNow = async () => {
-    if (items.length === 0) {
-      showWarning('Empty Cart', 'Please add items to cart before proceeding.');
-      return;
-    }
+  const paymentOptions: PaymentOptions = {
+    amount: totalAmount,
+    description: `Califnco Water Purifier Order (${items.length} items)`,
+    customerName: user?.name || 'Customer',
+    customerEmail: user?.email || '',
+    customerPhone: user?.phone || '',
+  };
 
+  const finalizeOrderAfterPayment = async (paymentId: string) => {
+    setRazorpayVisible(false);
     setIsProcessing(true);
 
     try {
-      // 1. Process payment via Razorpay Test Mode
-      const paymentResult = await processRazorpayPayment({
-        amount: totalAmount,
-        description: `Califnco Water Purifier Order (${items.length} items)`,
-        customerName: user?.name || 'Customer',
-        customerEmail: user?.email || 'customer@califnco.com',
-        customerPhone: user?.phone || '+91 98765 43210',
-      });
-
-      if (!paymentResult.success || !paymentResult.paymentId) {
-        throw new Error(paymentResult.error || 'Payment could not be processed.');
-      }
-
-      // 2. Prepare Order Payload
-      const fallbackId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-      const orderPayload: Order = {
-        id: fallbackId,
-        userId: user?.uid || (user as any)?.id || 'guest_user',
+      const orderData: Omit<Order, 'id'> = {
+        userId: user?.uid || '',
         userName: user?.name || 'Customer',
         userRole: user?.role || 'customer',
         items: items.map((i) => ({
@@ -78,45 +69,63 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           imageUrl: i.product.imageUrl,
         })),
         totalAmount,
-        paymentId: paymentResult.paymentId,
+        paymentId,
         deliveryAddress: address,
         status: 'Pending',
         createdAt: new Date().toISOString(),
       };
 
-      // 3. Write to Cloud Firestore with short timeout to prevent UI hanging
-      try {
-        const firestorePromise = addDoc(collection(db, 'orders'), {
-          ...orderPayload,
-          createdAtServer: serverTimestamp(),
-        });
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Firestore write timeout')), 1500)
+      const docRef = await addDoc(collection(db, 'orders'), {
+        ...orderData,
+        createdAtServer: serverTimestamp(),
+      });
+
+      const savedOrder: Order = {
+        ...orderData,
+        id: docRef.id,
+      };
+
+      // Trigger real EmailJS + TextBee notifications asynchronously
+      if (user?.email) {
+        sendOrderConfirmationEmail(savedOrder, user.email).catch((e) =>
+          console.warn('Email confirmation notice:', e?.message || e)
         );
-        const docRef = (await Promise.race([firestorePromise, timeoutPromise])) as any;
-        if (docRef?.id) {
-          orderPayload.id = docRef.id;
-        }
-      } catch (dbErr) {
-        console.log('Order registered locally with ID:', orderPayload.id);
+      }
+      if (user?.phone) {
+        sendOrderSmsAlert(savedOrder, user.phone).catch((e) =>
+          console.warn('SMS alert notice:', e?.message || e)
+        );
       }
 
-      // 4. Trigger Automated Notifications asynchronously (fire & forget)
-      sendOrderConfirmationEmail(orderPayload, user?.email || 'customer@califnco.com').catch((e) =>
-        console.warn('EmailJS dispatch note:', e?.message || e)
-      );
-      sendOrderSmsAlert(orderPayload, user?.phone || '+91 98765 43210').catch((e) =>
-        console.warn('TextBee SMS dispatch note:', e?.message || e)
-      );
-
-      // 5. Clear Cart and Show Success Instantly
       clearCart();
-      setOrderPlaced(orderPayload);
+      setOrderPlaced(savedOrder);
     } catch (err: any) {
-      showError('Checkout Error', err.message || 'Something went wrong during checkout. Please try again.');
+      showError(
+        'Order Save Error',
+        err?.message || 'Payment succeeded, but saving the order failed. Please contact support with Payment ID: ' + paymentId
+      );
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handlePayNow = () => {
+    if (items.length === 0) {
+      showWarning('Empty Cart', 'Please add items to cart before proceeding.');
+      return;
+    }
+
+    const keyId = getRazorpayKeyId();
+    if (!keyId) {
+      showError(
+        'Payment Unavailable',
+        'Payment gateway key is not configured. Please contact support.'
+      );
+      return;
+    }
+
+    setRazorpayKey(keyId);
+    setRazorpayVisible(true);
   };
 
   // Order Success Screen View
@@ -305,12 +314,28 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         </TouchableOpacity>
       </View>
 
-      {/* OpenStreetMap Address Search Modal */}
+      {/* Address Search Modal */}
       <AddressPickerModal
         visible={addressModalVisible}
         initialAddress={address}
         onSelectAddress={(newAddr) => setAddress(newAddr)}
         onClose={() => setAddressModalVisible(false)}
+      />
+
+      {/* Live Razorpay Test Mode Checkout Modal */}
+      <RazorpayCheckoutModal
+        visible={razorpayVisible}
+        keyId={razorpayKey}
+        options={paymentOptions}
+        onSuccess={finalizeOrderAfterPayment}
+        onError={(msg) => {
+          setRazorpayVisible(false);
+          showError('Payment Failed', msg);
+        }}
+        onCancel={() => {
+          setRazorpayVisible(false);
+          showWarning('Payment Cancelled', 'Your payment was cancelled. No order has been placed.');
+        }}
       />
     </View>
   );

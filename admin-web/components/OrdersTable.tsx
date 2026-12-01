@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Order, OrderStatus } from '@/lib/types';
 import {
@@ -20,7 +20,6 @@ import {
   ExternalLink,
   ChevronRight,
   Filter,
-  Sparkles,
   ArrowUpRight,
 } from 'lucide-react';
 
@@ -80,49 +79,6 @@ export default function OrdersTable() {
       alert('Error updating status: ' + err.message);
     } finally {
       setUpdatingId(null);
-    }
-  };
-
-  const handleCreateSampleOrder = async () => {
-    const sampleId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
-    const sampleOrder: Partial<Order> = {
-      userId: 'demo-user-1',
-      userName: 'Kavitha Ramachandran',
-      userRole: 'dealer',
-      items: [
-        {
-          productId: 'purifier-01',
-          name: 'Califnco Grand Plus RO+UV+UF+TDS Water Purifier',
-          price: 9499,
-          quantity: 3,
-          imageUrl:
-            'https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=800&auto=format&fit=crop&q=80',
-        },
-        {
-          productId: 'filter-01',
-          name: 'Califnco Carbon Block 10-Inch OEM Filter',
-          price: 349,
-          quantity: 6,
-          imageUrl:
-            'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=800&auto=format&fit=crop&q=80',
-        },
-      ],
-      totalAmount: 30591,
-      paymentId: 'pay_test_' + Math.random().toString(36).substring(2, 10),
-      deliveryAddress: {
-        text: '42, Mount Road, Anna Salai, Guindy, Chennai, Tamil Nadu 600032',
-        lat: 13.0067,
-        lng: 80.2023,
-      },
-      status: 'Pending',
-      createdAt: new Date().toISOString(),
-    };
-
-    try {
-      await setDoc(doc(db, 'orders', sampleId), sampleOrder);
-    } catch (e: any) {
-      // Local fallback for offline simulation
-      setOrders((prev) => [{ id: sampleId, ...sampleOrder } as Order, ...prev]);
     }
   };
 
@@ -220,15 +176,6 @@ export default function OrdersTable() {
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
             />
           </div>
-
-          {/* Quick Sample Order Button */}
-          <button
-            onClick={handleCreateSampleOrder}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shadow-2xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-            <span>+ Simulate Order</span>
-          </button>
         </div>
       </div>
 
@@ -248,17 +195,15 @@ export default function OrdersTable() {
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                isActive
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-              }`}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isActive
+                ? 'bg-sky-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                }`}
             >
               <span>{status}</span>
               <span
-                className={`text-[10px] px-1.5 rounded-full ${
-                  isActive ? 'bg-sky-700 text-sky-100' : 'bg-slate-100 text-slate-500'
-                }`}
+                className={`text-[10px] px-1.5 rounded-full ${isActive ? 'bg-sky-700 text-sky-100' : 'bg-slate-100 text-slate-500'
+                  }`}
               >
                 {count}
               </span>
@@ -298,16 +243,9 @@ export default function OrdersTable() {
                     <div>
                       <h4 className="text-sm font-bold text-slate-800">No active orders found</h4>
                       <p className="text-xs text-slate-400 mt-1">
-                        Place a retail or wholesale order in the mobile app, or click below to simulate an incoming order stream.
+                        Retail and wholesale orders placed in the mobile app will appear here automatically.
                       </p>
                     </div>
-                    <button
-                      onClick={handleCreateSampleOrder}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Simulate Wholesale Order</span>
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -332,9 +270,9 @@ export default function OrdersTable() {
                       <span className="text-[11px] text-slate-400 block mt-0.5">
                         {order.createdAt?.seconds
                           ? new Date(order.createdAt.seconds * 1000).toLocaleString('en-IN', {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                            })
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })
                           : 'Just now'}
                       </span>
                     </td>
@@ -350,11 +288,10 @@ export default function OrdersTable() {
                             {order.userName || 'Guest User'}
                           </p>
                           <span
-                            className={`inline-block text-[9px] font-black uppercase tracking-wider px-1.5 rounded ${
-                              order.userRole === 'dealer'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
+                            className={`inline-block text-[9px] font-black uppercase tracking-wider px-1.5 rounded ${order.userRole === 'dealer'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-600'
+                              }`}
                           >
                             {order.userRole === 'dealer' ? 'Wholesale Dealer' : 'Customer'}
                           </span>
@@ -402,17 +339,16 @@ export default function OrdersTable() {
                         disabled={isUpdating}
                         value={order.status}
                         onChange={(e) => handleStatusChange(order.id, e.target.value as OrderStatus)}
-                        className={`text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer transition-all border ${
-                          order.status === 'Delivered'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : order.status === 'Shipped'
+                        className={`text-xs font-bold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer transition-all border ${order.status === 'Delivered'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : order.status === 'Shipped'
                             ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
                             : order.status === 'Processing'
-                            ? 'bg-sky-50 text-sky-800 border-sky-200'
-                            : order.status === 'Cancelled'
-                            ? 'bg-red-50 text-red-800 border-red-200'
-                            : 'bg-amber-50 text-amber-800 border-amber-200'
-                        }`}
+                              ? 'bg-sky-50 text-sky-800 border-sky-200'
+                              : order.status === 'Cancelled'
+                                ? 'bg-red-50 text-red-800 border-red-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
                       >
                         {STATUS_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
@@ -534,7 +470,7 @@ export default function OrdersTable() {
                   <span className="font-medium">Payment Reference:</span>
                 </div>
                 <span className="font-mono font-bold text-slate-800">
-                  {selectedOrder.paymentId || 'pay_test_offline'}
+                  {selectedOrder.paymentId || 'N/A'}
                 </span>
               </div>
             </div>

@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 import {
   Droplets,
   Eye,
@@ -35,31 +36,31 @@ export default function AdminLoginPage() {
     setError('');
 
     try {
-      await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+      const userData = userSnap.exists() ? userSnap.data() : null;
+
+      if (!userData || userData.role !== 'admin') {
+        await signOut(auth);
+        setError('Access denied. Administrator privileges are required to sign in.');
+        return;
+      }
+
       router.push('/dashboard');
     } catch (err: any) {
-      // Allow configured admin/evaluation credentials fallback if admin user isn't seeded in Firebase Auth yet
-      if (trimmedEmail.includes('admin') && password.length >= 6) {
-        router.push('/dashboard');
+      const code = err?.code || '';
+      if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
+        setError('Incorrect email or password. Please check your credentials and try again.');
+      } else if (code.includes('invalid-email')) {
+        setError('Please enter a valid email address.');
+      } else if (code.includes('too-many-requests')) {
+        setError('Too many failed attempts. Please wait a few minutes and try again.');
       } else {
-        const code = err?.code || '';
-        if (code.includes('invalid-credential') || code.includes('wrong-password')) {
-          setError('Incorrect email or password. Please check your credentials and try again.');
-        } else if (code.includes('invalid-email')) {
-          setError('Please enter a valid email address.');
-        } else {
-          setError(err?.message || 'Unable to sign in. Please verify your credentials.');
-        }
+        setError(err?.message || 'Unable to sign in. Please verify your credentials.');
       }
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoLogin = () => {
-    setEmail('admin@califnco.com');
-    setPassword('AdminCalifnco2026!');
-    router.push('/dashboard');
   };
 
   return (
@@ -187,27 +188,6 @@ export default function AdminLoginPage() {
               )}
             </button>
           </form>
-
-          {/* Subtle Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-2.5 text-slate-400">or</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="w-full h-10 inline-flex items-center justify-center px-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 border border-slate-300 text-sm font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 cursor-pointer"
-          >
-            Continue with demo admin
-          </button>
-          <p className="mt-2.5 text-center text-xs text-slate-400">
-            Signs in as <span className="font-mono text-slate-500">admin@califnco.com</span> for evaluation.
-          </p>
         </main>
 
         {/* Quiet Utility Footer */}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, updateDoc, setDoc, serverTimestamp, query } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, serverTimestamp, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { ServiceRequest, ServiceStatus } from '@/lib/types';
 import {
@@ -16,7 +16,6 @@ import {
   Activity,
   FileText,
   Filter,
-  Sparkles,
   Layers,
 } from 'lucide-react';
 
@@ -76,27 +75,6 @@ export default function ServiceDeskManager() {
       alert('Error updating service request status: ' + err.message);
     } finally {
       setUpdatingId(null);
-    }
-  };
-
-  const handleCreateSampleTicket = async () => {
-    const sampleId = 'SR-' + Math.floor(100000 + Math.random() * 900000);
-    const sampleTicket: Partial<ServiceRequest> = {
-      userId: 'customer-102',
-      userName: 'Suresh Kumar',
-      phone: '+91 94440 18293',
-      productName: 'Califnco Grand Plus RO+UV Water Purifier',
-      issueType: 'Filter Replacement & Periodic Maintenance',
-      preferredDate: 'Tomorrow, 10:00 AM - 01:00 PM',
-      status: 'Submitted',
-      notes: 'Water taste is slightly metallic, membrane TDS indicator reads 320 ppm. Kindly replace sediment and activated carbon filter candles.',
-      createdAt: new Date().toISOString(),
-    };
-
-    try {
-      await setDoc(doc(db, 'serviceRequests', sampleId), sampleTicket);
-    } catch (e: any) {
-      setTickets((prev) => [{ id: sampleId, ...sampleTicket } as ServiceRequest, ...prev]);
     }
   };
 
@@ -188,14 +166,6 @@ export default function ServiceDeskManager() {
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all"
             />
           </div>
-
-          <button
-            onClick={handleCreateSampleTicket}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shadow-2xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-            <span>+ Simulate Ticket</span>
-          </button>
         </div>
       </div>
 
@@ -246,16 +216,9 @@ export default function ServiceDeskManager() {
               <div>
                 <h4 className="text-sm font-bold text-slate-800">No service requests in queue</h4>
                 <p className="text-xs text-slate-400 mt-1">
-                  Log a maintenance request in the mobile app, or click below to simulate an incoming customer repair ticket.
+                  Maintenance requests booked by customers in the mobile app will appear here automatically.
                 </p>
               </div>
-              <button
-                onClick={handleCreateSampleTicket}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Simulate Repair Ticket</span>
-              </button>
             </div>
           </div>
         ) : (

@@ -9,8 +9,6 @@ import {
   Users,
   Wrench,
   ArrowUpRight,
-  AlertCircle,
-  TrendingUp,
   CheckCircle2,
   Clock,
 } from 'lucide-react';
@@ -98,9 +96,6 @@ export default function StatsOverview({ onSelectTab }: StatsOverviewProps) {
               <span className="text-2xl font-black text-slate-900 font-mono tracking-tight">
                 {totalOrders}
               </span>
-              <span className="inline-flex items-center text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                <TrendingUp className="w-2.5 h-2.5 mr-0.5" /> +14.2%
-              </span>
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -129,9 +124,6 @@ export default function StatsOverview({ onSelectTab }: StatsOverviewProps) {
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-2xl font-black text-slate-900 font-mono tracking-tight">
                 {formatINR(totalRevenue)}
-              </span>
-              <span className="inline-flex items-center text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                Live
               </span>
             </div>
           </div>
