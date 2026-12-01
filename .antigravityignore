@@ -1,0 +1,7 @@
+node_modules/
+.git/
+.expo/
+.next/
+.planning/
+seed-script/data/products.json
+mobile-app/src/data/products.json

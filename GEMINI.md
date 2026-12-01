@@ -21,3 +21,6 @@ Califnco Water Purifier E-Commerce & AI Automation system:
 ## GSD Workflow Rules
 - Project planning state is tracked under `.planning/`.
 - Refer to `.planning/STATE.md` and `.planning/ROADMAP.md` for current progress and next steps.
+
+## Token Optimization Rules
+- Always target only the exact file paths requested, never run broad directory scans across ignored paths, and keep edits direct without spawning multi-agent planning loops for single-task updates.
