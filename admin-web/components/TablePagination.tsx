@@ -52,16 +52,15 @@ export default function TablePagination({
   const visiblePages = getVisiblePages(safePage, totalPages);
 
   return (
-    <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] rounded-b-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs select-none">
-      {/* Left: Rows per page selector + range summary */}
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-slate-600">
+    <div className="px-4 sm:px-6 py-3 bg-[#E3E7DF] border-t border-[#D4D9CE] rounded-b-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-xs select-none">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[#55625D]">
         <label className="inline-flex items-center gap-2 font-medium">
-          <span className="text-slate-500">Rows per page:</span>
+          <span className="text-[#5E6B65]">Rows per page:</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value) as PageSizeOption)}
             aria-label="Rows per page"
-            className="h-8 px-2.5 bg-white border border-[#E2E8F0] rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-[#0284C7] cursor-pointer tabular-nums"
+            className="h-8 px-2.5 bg-[#F4F5F0] border border-[#D4D9CE] rounded-lg text-xs font-semibold text-[#1F2724] focus:outline-none focus:ring-2 focus:ring-[#668B83]/20 focus:border-[#668B83] cursor-pointer tabular-nums"
           >
             {PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>
@@ -71,28 +70,27 @@ export default function TablePagination({
           </select>
         </label>
 
-        <span className="text-slate-500 font-medium tabular-nums">
+        <span className="text-[#5E6B65] font-medium tabular-nums">
           {totalItems === 0 ? (
             'Showing 0 of 0 items'
           ) : (
             <>
               Showing{' '}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#1F2724]">
                 {startItem}–{endItem}
               </span>{' '}
-              of <span className="font-semibold text-slate-800">{totalItems}</span> items
+              of <span className="font-semibold text-[#1F2724]">{totalItems}</span> items
             </>
           )}
         </span>
       </div>
 
-      {/* Right: Previous / Page Numbers / Next */}
       <nav aria-label="Table pagination" className="flex items-center gap-1">
         <button
           type="button"
           disabled={safePage <= 1 || totalItems === 0}
           onClick={() => onPageChange(safePage - 1)}
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white border border-[#E2E8F0] text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#F4F5F0] border border-[#D4D9CE] text-xs font-semibold text-[#1F2724] hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           <span>Previous</span>
@@ -103,7 +101,7 @@ export default function TablePagination({
             entry === 'ellipsis' ? (
               <span
                 key={`ellipsis-${idx}`}
-                className="w-7 h-8 flex items-center justify-center text-slate-400 font-semibold"
+                className="w-7 h-8 flex items-center justify-center text-[#7C8882] font-semibold"
               >
                 &hellip;
               </span>
@@ -115,8 +113,8 @@ export default function TablePagination({
                 aria-current={entry === safePage ? 'page' : undefined}
                 className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                   entry === safePage
-                    ? 'bg-[#0284C7] text-white border border-[#0284C7] shadow-card'
-                    : 'bg-white text-slate-600 border border-[#E2E8F0] hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-[#668B83] text-white border border-[#668B83] shadow-card'
+                    : 'bg-[#F4F5F0] text-[#55625D] border border-[#D4D9CE] hover:bg-white hover:text-[#1F2724]'
                 }`}
               >
                 {entry}
@@ -129,7 +127,7 @@ export default function TablePagination({
           type="button"
           disabled={safePage >= totalPages || totalItems === 0}
           onClick={() => onPageChange(safePage + 1)}
-          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white border border-[#E2E8F0] text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#F4F5F0] border border-[#D4D9CE] text-xs font-semibold text-[#1F2724] hover:bg-white disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <span>Next</span>
           <ChevronRight className="w-3.5 h-3.5" />

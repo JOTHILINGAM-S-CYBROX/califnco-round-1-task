@@ -6,16 +6,27 @@ import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import {
   Droplets,
+  LayoutDashboard,
   ShoppingBag,
+  Package,
   Users,
   Wrench,
-  PackageSearch,
-  Layers,
+  Star,
+  Workflow,
+  Settings,
   LogOut,
   X,
 } from 'lucide-react';
 
-export type NavTab = 'orders' | 'dealers' | 'service' | 'catalog' | 'spares';
+export type NavTab =
+  | 'dashboard'
+  | 'orders'
+  | 'products'
+  | 'customers'
+  | 'service'
+  | 'reviews'
+  | 'automations'
+  | 'settings';
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -26,7 +37,7 @@ interface SidebarProps {
   pendingDealersCount?: number;
   openServiceTicketsCount?: number;
   catalogCount?: number;
-  lowStockSparesCount?: number;
+  reviewsCount?: number;
 }
 
 export default function Sidebar({
@@ -37,8 +48,8 @@ export default function Sidebar({
   pendingOrdersCount = 0,
   pendingDealersCount = 0,
   openServiceTicketsCount = 0,
-  catalogCount = 55,
-  lowStockSparesCount = 0,
+  catalogCount = 0,
+  reviewsCount = 0,
 }: SidebarProps) {
   const router = useRouter();
 
@@ -51,231 +62,198 @@ export default function Sidebar({
     router.push('/');
   };
 
-  const navItemClass = (tab: NavTab) => {
-    const isActive = activeTab === tab;
-    return `w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] transition-all cursor-pointer ${
-      isActive
-        ? 'bg-sky-50 text-[#0284C7] font-semibold border border-sky-200/80 shadow-card'
-        : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-50 border border-transparent'
-    }`;
+  const primaryItems: Array<{
+    id: NavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+    badgeAccent?: 'gold' | 'neutral';
+  }> = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    {
+      id: 'orders',
+      label: 'Orders',
+      icon: ShoppingBag,
+      badge: pendingOrdersCount,
+      badgeAccent: 'gold',
+    },
+    {
+      id: 'products',
+      label: 'Products',
+      icon: Package,
+      badge: catalogCount,
+      badgeAccent: 'neutral',
+    },
+    {
+      id: 'customers',
+      label: 'Customers',
+      icon: Users,
+      badge: pendingDealersCount,
+      badgeAccent: 'gold',
+    },
+    {
+      id: 'service',
+      label: 'Service Requests',
+      icon: Wrench,
+      badge: openServiceTicketsCount,
+      badgeAccent: 'gold',
+    },
+    {
+      id: 'reviews',
+      label: 'Reviews',
+      icon: Star,
+      badge: reviewsCount,
+      badgeAccent: 'neutral',
+    },
+  ];
+
+  const utilityItems: Array<{
+    id: NavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'automations', label: 'Automations', icon: Workflow },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
+
+  const renderNavButton = (
+    item: {
+      id: NavTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: number;
+      badgeAccent?: 'gold' | 'neutral';
+    }
+  ) => {
+    const isActive = activeTab === item.id;
+    const Icon = item.icon;
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => {
+          onSelectTab(item.id);
+          onCloseMobile();
+        }}
+        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] transition-all cursor-pointer ${
+          isActive
+            ? 'bg-[#668B83] text-white font-semibold shadow-card'
+            : 'text-[#55625D] font-medium hover:bg-[#DFE4DA] hover:text-[#1F2724]'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Icon
+            className={`w-4 h-4 shrink-0 ${
+              isActive ? 'text-white' : 'text-[#6A7771]'
+            }`}
+          />
+          <span className="truncate">{item.label}</span>
+        </div>
+
+        {typeof item.badge === 'number' && item.badge > 0 && (
+          <span
+            className={`px-2 py-0.5 text-[11px] font-semibold rounded-full tabular-nums shrink-0 ${
+              isActive
+                ? 'bg-white/20 text-white'
+                : item.badgeAccent === 'gold'
+                  ? 'bg-[#F5EFE0] text-[#8C7440] border border-[#E4D6B6]'
+                  : 'bg-[#DFE4DA] text-[#4C5954]'
+            }`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#E2E8F0] w-64 select-none">
-      {/* Brand Header */}
-      <div className="px-4 py-4 border-b border-slate-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#0284C7] text-white flex items-center justify-center shadow-card shrink-0">
-              <Droplets className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold tracking-tight text-slate-900">
-                  Califnco
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-sky-50 text-[#0284C7] border border-sky-200/80">
-                  Ops
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                Water Purifier Systems
-              </p>
-            </div>
+    <aside className="flex flex-col h-full w-[240px] bg-[#EAEDE6] border-r border-[#DCDFD6] select-none overflow-hidden">
+      {/* Califnco Brand Header */}
+      <div className="h-16 px-4 flex items-center justify-between border-b border-[#DCDFD6] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#668B83] text-white flex items-center justify-center shadow-card shrink-0">
+            <Droplets className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <span className="block text-sm font-extrabold tracking-tight text-[#1F2724] leading-none">
+              Califnco
+            </span>
+            <span className="block text-[11px] font-medium text-[#5E6B65] truncate mt-1">
+              Water Systems Admin
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          aria-label="Close navigation menu"
+          className="md:hidden p-1.5 text-[#5E6B65] hover:text-[#1F2724] rounded-lg hover:bg-[#DFE4DA] cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Fixed Non-Scrolling Navigation Shell */}
+      <div className="flex-1 flex flex-col justify-between px-3 py-4 overflow-hidden">
+        {/* Upper Primary Operational Links */}
+        <div>
+          <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-[#7C8882]">
+            Operations
+          </p>
+          <nav className="space-y-1">{primaryItems.map(renderNavButton)}</nav>
+        </div>
+
+        {/* Lower Secondary Utility Links + Admin Footer */}
+        <div className="pt-3 border-t border-[#D7DBD1] space-y-3">
+          <div>
+            <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#7C8882]">
+              System
+            </p>
+            <nav className="space-y-1">{utilityItems.map(renderNavButton)}</nav>
           </div>
 
-          {/* Mobile close button */}
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            aria-label="Close navigation menu"
-            className="md:hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Navigation Menu */}
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
-        {/* Core Operations */}
-        <div>
-          <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Operations Console
-          </span>
-          <nav className="mt-2 space-y-1">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab('orders');
-                onCloseMobile();
-              }}
-              className={navItemClass('orders')}
-            >
-              <div className="flex items-center gap-2.5">
-                <ShoppingBag
-                  className={`w-4 h-4 ${
-                    activeTab === 'orders' ? 'text-[#0284C7]' : 'text-slate-400'
-                  }`}
-                />
-                <span>Live Orders</span>
-              </div>
-              {pendingOrdersCount > 0 && (
-                <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
-                  {pendingOrdersCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab('dealers');
-                onCloseMobile();
-              }}
-              className={navItemClass('dealers')}
-            >
-              <div className="flex items-center gap-2.5">
-                <Users
-                  className={`w-4 h-4 ${
-                    activeTab === 'dealers' ? 'text-[#0284C7]' : 'text-slate-400'
-                  }`}
-                />
-                <span>Wholesale Dealers</span>
-              </div>
-              {pendingDealersCount > 0 && (
-                <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-500 text-white tabular-nums">
-                  {pendingDealersCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab('service');
-                onCloseMobile();
-              }}
-              className={navItemClass('service')}
-            >
-              <div className="flex items-center gap-2.5">
-                <Wrench
-                  className={`w-4 h-4 ${
-                    activeTab === 'service' ? 'text-[#0284C7]' : 'text-slate-400'
-                  }`}
-                />
-                <span>Service Desk</span>
-              </div>
-              {openServiceTicketsCount > 0 && (
-                <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-sky-50 text-[#0284C7] border border-sky-200 tabular-nums">
-                  {openServiceTicketsCount}
-                </span>
-              )}
-            </button>
-          </nav>
-        </div>
-
-        {/* Catalog & Inventory */}
-        <div>
-          <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Catalog &amp; Inventory
-          </span>
-          <nav className="mt-2 space-y-1">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab('catalog');
-                onCloseMobile();
-              }}
-              className={navItemClass('catalog')}
-            >
-              <div className="flex items-center gap-2.5">
-                <PackageSearch
-                  className={`w-4 h-4 ${
-                    activeTab === 'catalog' ? 'text-[#0284C7]' : 'text-slate-400'
-                  }`}
-                />
-                <span>Purifiers &amp; Parts</span>
-              </div>
-              <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full tabular-nums">
-                {catalogCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab('spares');
-                onCloseMobile();
-              }}
-              className={navItemClass('spares')}
-            >
-              <div className="flex items-center gap-2.5">
-                <Layers
-                  className={`w-4 h-4 ${
-                    activeTab === 'spares' ? 'text-[#0284C7]' : 'text-slate-400'
-                  }`}
-                />
-                <span>Warehouse Spares</span>
-              </div>
-              {lowStockSparesCount > 0 && (
-                <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
-                  {lowStockSparesCount} low
-                </span>
-              )}
-            </button>
-          </nav>
-        </div>
-      </div>
-
-      {/* Admin User Footer Card */}
-      <div className="p-3 border-t border-slate-100 bg-slate-50/70">
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E2E8F0] shadow-card">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-8 h-8 rounded-lg bg-[#0284C7] text-white font-bold flex items-center justify-center text-xs shrink-0">
-              AD
-            </div>
-            <div className="truncate">
-              <p className="text-xs font-semibold text-slate-900 leading-none truncate">
+          <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#F4F5F0] border border-[#DCDFD6]">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#1F2724] truncate leading-none">
                 Ops Admin
               </p>
-              <p className="text-[11px] font-medium text-slate-500 truncate mt-1">
+              <p className="text-[11px] font-medium text-[#5E6B65] truncate mt-1">
                 admin@califnco.com
               </p>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign Out"
+              aria-label="Sign out of Admin Portal"
+              className="p-1.5 text-[#5E6B65] hover:text-[#9B4242] hover:bg-[#F7E8E8] rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Sign Out"
-            aria-label="Sign Out"
-            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 
   return (
     <>
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden md:block shrink-0 h-screen z-30">
+      {/* Fixed 240px Non-Scrolling Desktop Sidebar */}
+      <div className="hidden md:block shrink-0 h-screen overflow-hidden">
         {sidebarContent}
-      </aside>
+      </div>
 
-      {/* Mobile Drawer Overlay */}
+      {/* Responsive Mobile Drawer */}
       {isOpenMobile && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] transition-opacity"
+            className="fixed inset-0 bg-[#1F2724]/35 backdrop-blur-[2px] transition-opacity"
             onClick={onCloseMobile}
           />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white z-10">
-            {sidebarContent}
-          </div>
+          <div className="relative z-10 flex h-full shadow-2xl">{sidebarContent}</div>
         </div>
       )}
     </>

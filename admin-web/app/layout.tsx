@@ -4,14 +4,14 @@ import './globals.css';
 
 const montserrat = Montserrat({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-montserrat',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
   title: 'Califnco Water Purifiers - Admin Operations Portal',
-  description: 'Real-time order fulfillment, wholesale dealer verification, and service desk management.',
+  description: 'Real-time order fulfillment, wholesale partner approval, catalog management, and service operations.',
 };
 
 export default function RootLayout({
@@ -22,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`light ${montserrat.variable}`}>
       <body
-        className={`${montserrat.className} font-sans min-h-screen bg-[#F8FAFC] text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900`}
+        className={`${montserrat.className} font-sans min-h-screen bg-[#F4F5F0] text-[#1F2724] antialiased selection:bg-[#668B83]/20 selection:text-[#1F2724]`}
       >
         {children}
       </body>

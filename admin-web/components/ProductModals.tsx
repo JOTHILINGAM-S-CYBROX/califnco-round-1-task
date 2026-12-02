@@ -67,7 +67,7 @@ export function ProductThumb({
   if (!src || failed) {
     return (
       <div
-        className={`${className} bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-500 shrink-0`}
+        className={`${className} bg-[#E3ECE9] border border-[#C5D8D2] flex items-center justify-center text-[#53746D] shrink-0`}
         title="No preview image"
       >
         <Droplets className="w-4 h-4" />
@@ -169,7 +169,7 @@ export function ProductViewModal({
                     Product Gallery ({images.length} {images.length === 1 ? 'image' : 'images'})
                   </span>
                   {images.length < MIN_PRODUCT_IMAGES && (
-                    <span className="text-[11px] font-semibold text-amber-600">
+                    <span className="text-[11px] font-semibold text-[#8C7440]">
                       Needs {MIN_PRODUCT_IMAGES - images.length} more
                     </span>
                   )}
@@ -182,7 +182,7 @@ export function ProductViewModal({
                       onClick={() => setActiveIndex(idx)}
                       className={`aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                         idx === activeIndex
-                          ? 'border-sky-600 ring-2 ring-sky-600/20'
+                          ? 'border-[#668B83] ring-2 ring-[#668B83]/20'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -278,7 +278,7 @@ export function ProductViewModal({
                 onClose();
                 onEdit(product);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#668B83] hover:bg-[#53746D] cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit Product & Images</span>
@@ -868,7 +868,7 @@ export function ProductFormModal({
                 <CheckCircle2 className="w-3.5 h-3.5" /> Minimum {MIN_PRODUCT_IMAGES} images met
               </span>
             ) : (
-              <span className="text-amber-700 font-semibold flex items-center gap-1">
+              <span className="text-[#8C7440] font-semibold flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5" /> Upload at least{' '}
                 {MIN_PRODUCT_IMAGES - images.length} more image(s) to save
               </span>
@@ -883,12 +883,12 @@ export function ProductFormModal({
             >
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={saving || uploadingCount > 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
-            >
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={saving || uploadingCount > 0}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#668B83] hover:bg-[#53746D] disabled:opacity-60 cursor-pointer"
+              >
               {saving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

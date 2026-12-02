@@ -3,43 +3,98 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, query } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { Order, Product, ServiceRequest, User } from '@/lib/types';
-import fallbackProducts from '../../../seed-script/data/products.json';
+import {
+  OperationalSettings,
+  Order,
+  OrderStatus,
+  Product,
+  ProductReview,
+  ServiceRequest,
+  User,
+} from '@/lib/types';
 import Sidebar, { NavTab } from '@/components/Sidebar';
 import Header, { GlobalSearchResult } from '@/components/Header';
-import StatsOverview from '@/components/StatsOverview';
+import DashboardOverview from '@/components/DashboardOverview';
 import OrdersTable from '@/components/OrdersTable';
-import DealerApprovalDesk from '@/components/DealerApprovalDesk';
-import ServiceDeskManager from '@/components/ServiceDeskManager';
 import CatalogOverview from '@/components/CatalogOverview';
-import WarehouseSpares from '@/components/WarehouseSpares';
+import CustomersManager from '@/components/CustomersManager';
+import ServiceDeskManager from '@/components/ServiceDeskManager';
+import ReviewsManager from '@/components/ReviewsManager';
+import AutomationsSettingsView from '@/components/AutomationsSettingsView';
+import ToastStack, { AdminToastItem, AdminToastType } from '@/components/Toast';
 import { Loader2 } from 'lucide-react';
+
+const DEFAULT_SETTINGS: OperationalSettings = {
+  monthlyRevenueTarget: 500000,
+  lowStockThreshold: 10,
+  autoOrderEmailReceipts: true,
+  autoOrderSmsUpdates: true,
+  autoServiceSmsAlerts: true,
+  supportPhone: '1800-425-92837',
+  supportEmail: 'care@califnco.com',
+};
+
+function getTimeMs(createdAt: any): number {
+  if (!createdAt) return 0;
+  if (typeof createdAt?.seconds === 'number') return createdAt.seconds * 1000;
+  if (typeof createdAt?.toDate === 'function') return createdAt.toDate().getTime();
+  const parsed = new Date(createdAt).getTime();
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
 
 export default function DashboardPage() {
   const router = useRouter();
   const [authorized, setAuthorized] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [activeTab, setActiveTab] = useState<NavTab>('orders');
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
 
-  // Real-time operations state
+  // Live operational state from Firestore
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
-  const [dealers, setDealers] = useState<User[]>([]);
-  const [dealersLoading, setDealersLoading] = useState(true);
-  const [tickets, setTickets] = useState<ServiceRequest[]>([]);
-  const [ticketsLoading, setTicketsLoading] = useState(true);
-  const [products, setProducts] = useState<Product[]>(fallbackProducts as unknown as Product[]);
+  const [ordersStatusFilter, setOrdersStatusFilter] = useState<'All' | OrderStatus | null>(null);
 
-  // Focused item navigation state from Global Search
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+
+  const [primaryTickets, setPrimaryTickets] = useState<ServiceRequest[]>([]);
+  const [secondaryTickets, setSecondaryTickets] = useState<ServiceRequest[]>([]);
+  const [ticketsLoading, setTicketsLoading] = useState(true);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [settings, setSettings] = useState<OperationalSettings>(DEFAULT_SETTINGS);
+
+  // Focused entity navigation from Global Search
   const [focusedOrderId, setFocusedOrderId] = useState<string | null>(null);
   const [focusedProductId, setFocusedProductId] = useState<string | null>(null);
-  const [focusedDealerId, setFocusedDealerId] = useState<string | null>(null);
+  const [focusedUserId, setFocusedUserId] = useState<string | null>(null);
   const [focusedTicketId, setFocusedTicketId] = useState<string | null>(null);
 
+  // Non-intrusive Toast Stack
+  const [toasts, setToasts] = useState<AdminToastItem[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback(
+    (type: AdminToastType, title: string, message?: string) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev.slice(-3), { id, type, title, message }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    []
+  );
+
+  // Verify admin session
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
@@ -53,6 +108,7 @@ export default function DashboardPage() {
         const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
         const userData = userSnap.exists() ? userSnap.data() : null;
         if (userData && userData.role === 'admin') {
+          setAdminEmail(firebaseUser.email || userData.email || '');
           setAuthorized(true);
         } else {
           await signOut(auth);
@@ -70,7 +126,7 @@ export default function DashboardPage() {
     return () => unsub();
   }, [router]);
 
-  // Real-time Firestore listeners once authenticated
+  // Live Firestore Listeners (`onSnapshot`)
   useEffect(() => {
     if (!authorized) return;
 
@@ -81,58 +137,65 @@ export default function DashboardPage() {
         snapshot.forEach((docSnap) => {
           list.push({ id: docSnap.id, ...docSnap.data() } as Order);
         });
-        list.sort((a, b) => {
-          const timeA = a.createdAt?.seconds || new Date(a.createdAt || 0).getTime();
-          const timeB = b.createdAt?.seconds || new Date(b.createdAt || 0).getTime();
-          return timeB - timeA;
-        });
+        list.sort((a, b) => getTimeMs(b.createdAt) - getTimeMs(a.createdAt));
         setOrders(list);
         setOrdersLoading(false);
       },
-      (err) => {
-        console.warn('Dashboard orders notice:', err.message);
+      () => {
         setOrdersLoading(false);
       }
     );
 
-    const qDealers = query(collection(db, 'users'), where('role', '==', 'dealer'));
-    const unsubDealers = onSnapshot(
-      qDealers,
+    const unsubUsers = onSnapshot(
+      collection(db, 'users'),
       (snapshot) => {
         const list: User[] = [];
         snapshot.forEach((docSnap) => {
           list.push({ uid: docSnap.id, ...docSnap.data() } as User);
         });
-        setDealers(list);
-        setDealersLoading(false);
+        list.sort((a, b) => getTimeMs(b.createdAt) - getTimeMs(a.createdAt));
+        setUsers(list);
+        setUsersLoading(false);
       },
-      (err) => {
-        console.warn('Dashboard dealers notice:', err.message);
-        setDealersLoading(false);
+      () => {
+        setUsersLoading(false);
       }
     );
 
-    const unsubTickets = onSnapshot(
+    const unsubTicketsPrimary = onSnapshot(
       collection(db, 'serviceRequests'),
       (snapshot) => {
         const list: ServiceRequest[] = [];
         snapshot.forEach((docSnap) => {
-          list.push({ id: docSnap.id, ...docSnap.data() } as ServiceRequest);
+          list.push({
+            id: docSnap.id,
+            ...docSnap.data(),
+            _collection: 'serviceRequests',
+          } as ServiceRequest);
         });
-        list.sort((a, b) => {
-          const timeA =
-            a.createdAt?.seconds ||
-            (typeof a.createdAt === 'string' ? new Date(a.createdAt).getTime() : 0);
-          const timeB =
-            b.createdAt?.seconds ||
-            (typeof b.createdAt === 'string' ? new Date(b.createdAt).getTime() : 0);
-          return timeB - timeA;
-        });
-        setTickets(list);
+        setPrimaryTickets(list);
         setTicketsLoading(false);
       },
-      (err) => {
-        console.warn('Dashboard service notice:', err.message);
+      () => {
+        setTicketsLoading(false);
+      }
+    );
+
+    const unsubTicketsSecondary = onSnapshot(
+      collection(db, 'service_requests'),
+      (snapshot) => {
+        const list: ServiceRequest[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({
+            id: docSnap.id,
+            ...docSnap.data(),
+            _collection: 'service_requests',
+          } as ServiceRequest);
+        });
+        setSecondaryTickets(list);
+        setTicketsLoading(false);
+      },
+      () => {
         setTicketsLoading(false);
       }
     );
@@ -144,55 +207,81 @@ export default function DashboardPage() {
         snapshot.forEach((docSnap) => {
           list.push({ id: docSnap.id, ...docSnap.data() } as Product);
         });
-        if (list.length > 0) {
-          list.sort((a, b) => a.id.localeCompare(b.id));
-          setProducts(list);
+        list.sort((a, b) => a.id.localeCompare(b.id));
+        setProducts(list);
+      },
+      () => {}
+    );
+
+    const unsubReviews = onSnapshot(
+      collection(db, 'reviews'),
+      (snapshot) => {
+        const list: ProductReview[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() } as ProductReview);
+        });
+        list.sort((a, b) => getTimeMs(b.createdAt) - getTimeMs(a.createdAt));
+        setReviews(list);
+        setReviewsLoading(false);
+      },
+      () => {
+        setReviewsLoading(false);
+      }
+    );
+
+    const unsubSettings = onSnapshot(
+      doc(db, 'settings', 'operations'),
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data() as Partial<OperationalSettings>;
+          setSettings({
+            ...DEFAULT_SETTINGS,
+            ...data,
+          });
         }
       },
-      (err) => {
-        console.warn('Dashboard products notice:', err.message);
-      }
+      () => {}
     );
 
     return () => {
       unsubOrders();
-      unsubDealers();
-      unsubTickets();
+      unsubUsers();
+      unsubTicketsPrimary();
+      unsubTicketsSecondary();
       unsubProducts();
+      unsubReviews();
+      unsubSettings();
     };
   }, [authorized]);
 
-  const metrics = useMemo(() => {
-    let totalRevenue = 0;
-    let pendingOrdersCount = 0;
-    for (const o of orders) {
-      if (o.totalAmount && o.status !== 'Cancelled') {
-        totalRevenue += Number(o.totalAmount);
+  const mergedTickets = useMemo(() => {
+    const byId = new Map<string, ServiceRequest>();
+    [...primaryTickets, ...secondaryTickets].forEach((t) => {
+      if (!byId.has(t.id)) {
+        byId.set(t.id, t);
       }
-      if (o.status === 'Pending') {
-        pendingOrdersCount++;
-      }
-    }
+    });
+    return Array.from(byId.values()).sort(
+      (a, b) => getTimeMs(b.createdAt) - getTimeMs(a.createdAt)
+    );
+  }, [primaryTickets, secondaryTickets]);
 
-    const pendingDealersCount = dealers.filter((d) => !d.isApproved).length;
-    const openServiceTicketsCount = tickets.filter(
-      (t) => t.status !== 'Completed' && t.status !== 'Cancelled'
+  const badgeCounts = useMemo(() => {
+    const pendingOrdersCount = orders.filter((o) => o.status === 'Pending').length;
+    const pendingDealersCount = users.filter(
+      (u) => u.role === 'dealer' && !u.isApproved
     ).length;
-    const lowStockSparesCount = products.filter(
-      (p) =>
-        (p.category === 'Spares' || p.category === 'Filters' || p.category === 'Pumps') &&
-        p.stock <= 10
+    const openServiceTicketsCount = mergedTickets.filter(
+      (t) =>
+        t.status !== 'Completed' && t.status !== 'Resolved' && t.status !== 'Cancelled'
     ).length;
 
     return {
-      totalOrders: orders.length,
-      totalRevenue,
       pendingOrdersCount,
       pendingDealersCount,
       openServiceTicketsCount,
-      lowStockSparesCount,
     };
-  }, [orders, dealers, tickets, products]);
+  }, [orders, users, mergedTickets]);
 
   const handleSavedProduct = useCallback((saved: Product) => {
     setProducts((prev) => {
@@ -208,20 +297,26 @@ export default function DashboardPage() {
     setProducts((prev) => prev.filter((p) => p.id !== deletedId));
   }, []);
 
+  const handleSelectOrdersWithStatus = useCallback((status: 'All' | OrderStatus) => {
+    setOrdersStatusFilter(status);
+    setActiveTab('orders');
+  }, []);
+
   const handleSelectSearchResult = useCallback((result: GlobalSearchResult) => {
     setGlobalSearch('');
     setFocusedOrderId(null);
     setFocusedProductId(null);
-    setFocusedDealerId(null);
+    setFocusedUserId(null);
     setFocusedTicketId(null);
     setActiveTab(result.tab);
 
     if (result.type === 'order') {
+      setOrdersStatusFilter('All');
       setFocusedOrderId(result.id);
     } else if (result.type === 'product') {
       setFocusedProductId(result.id);
-    } else if (result.type === 'dealer') {
-      setFocusedDealerId(result.id);
+    } else if (result.type === 'customer') {
+      setFocusedUserId(result.id);
     } else if (result.type === 'ticket') {
       setFocusedTicketId(result.id);
     }
@@ -229,12 +324,14 @@ export default function DashboardPage() {
 
   const handleClearFocusedOrder = useCallback(() => setFocusedOrderId(null), []);
   const handleClearFocusedProduct = useCallback(() => setFocusedProductId(null), []);
+  const handleClearFocusedUser = useCallback(() => setFocusedUserId(null), []);
+  const handleClearFocusedTicket = useCallback(() => setFocusedTicketId(null), []);
 
   if (checkingAuth || !authorized) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl px-6 py-5 shadow-card flex items-center gap-3 text-sm font-medium text-slate-700">
-          <Loader2 className="w-4 h-4 text-[#0284C7] animate-spin" />
+      <div className="min-h-screen bg-[#F4F5F0] flex items-center justify-center p-6">
+        <div className="bg-[#EAEDE6] border border-[#DCDFD6] rounded-2xl px-6 py-5 shadow-card flex items-center gap-3 text-sm font-semibold text-[#1F2724]">
+          <Loader2 className="w-4 h-4 text-[#668B83] animate-spin" />
           <span>Verifying administrator session...</span>
         </div>
       </div>
@@ -242,21 +339,26 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex bg-[#F8FAFC] font-sans text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">
-      {/* 1. Fixed Responsive Enterprise Sidebar */}
+    <div className="h-screen overflow-hidden flex bg-[#F4F5F0] font-sans text-[#1F2724] antialiased selection:bg-[#668B83]/20 selection:text-[#1F2724]">
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+
+      {/* Left Fixed 240px Non-Scrolling Sidebar */}
       <Sidebar
         activeTab={activeTab}
-        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectTab={(tab) => {
+          if (tab === 'orders') setOrdersStatusFilter(null);
+          setActiveTab(tab);
+        }}
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        pendingOrdersCount={metrics.pendingOrdersCount}
-        pendingDealersCount={metrics.pendingDealersCount}
-        openServiceTicketsCount={metrics.openServiceTicketsCount}
+        pendingOrdersCount={badgeCounts.pendingOrdersCount}
+        pendingDealersCount={badgeCounts.pendingDealersCount}
+        openServiceTicketsCount={badgeCounts.openServiceTicketsCount}
         catalogCount={products.length}
-        lowStockSparesCount={metrics.lowStockSparesCount}
+        reviewsCount={reviews.length}
       />
 
-      {/* 2. Fixed Top Navbar + Single Scrollable Workspace */}
+      {/* Right Workspace Column */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
         <Header
           activeTab={activeTab}
@@ -265,89 +367,95 @@ export default function DashboardPage() {
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
           orders={orders}
-          dealers={dealers}
-          tickets={tickets}
+          users={users}
+          tickets={mergedTickets}
           products={products}
+          reviews={reviews}
+          adminEmail={adminEmail}
           onSelectSearchResult={handleSelectSearchResult}
         />
 
-        {/* Single Scrollable Workspace Area Below Top Navbar */}
-        <main className="flex-1 overflow-y-auto overflow-x-clip">
+        {/* Scrollable Content Canvas */}
+        <main className="flex-1 overflow-y-auto overflow-x-clip bg-[#F4F5F0]">
           <div className="max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
-            {/* Executive KPI Metrics (scrolls naturally with workspace) */}
-            <section>
-              <StatsOverview
-                totalOrders={metrics.totalOrders}
-                totalRevenue={metrics.totalRevenue}
-                pendingDealers={metrics.pendingDealersCount}
-                activeTickets={metrics.openServiceTicketsCount}
+            {activeTab === 'dashboard' && (
+              <DashboardOverview
+                orders={orders}
+                products={products}
+                users={users}
+                reviews={reviews}
+                monthlyRevenueTarget={settings.monthlyRevenueTarget}
                 onSelectTab={(tab) => setActiveTab(tab)}
+                onSelectOrdersWithStatus={handleSelectOrdersWithStatus}
               />
-            </section>
+            )}
 
-            {/* Active Workspace Table Card (natural height, no overflow-hidden clipping) */}
-            <section>
-              {activeTab === 'orders' && (
-                <OrdersTable
-                  orders={orders}
-                  loading={ordersLoading}
-                  externalSearchQuery={globalSearch}
-                  focusedOrderId={focusedOrderId}
-                  onClearFocusedOrder={handleClearFocusedOrder}
-                />
-              )}
-              {activeTab === 'dealers' && (
-                <DealerApprovalDesk
-                  dealers={dealers}
-                  loading={dealersLoading}
-                  externalSearchQuery={globalSearch}
-                  focusedDealerId={focusedDealerId}
-                />
-              )}
-              {activeTab === 'service' && (
-                <ServiceDeskManager
-                  tickets={tickets}
-                  loading={ticketsLoading}
-                  externalSearchQuery={globalSearch}
-                  focusedTicketId={focusedTicketId}
-                />
-              )}
-              {activeTab === 'catalog' && (
-                <CatalogOverview
-                  products={products}
-                  onSavedProduct={handleSavedProduct}
-                  onDeletedProduct={handleDeletedProduct}
-                  externalSearchQuery={globalSearch}
-                  focusedProductId={focusedProductId}
-                  onClearFocusedProduct={handleClearFocusedProduct}
-                />
-              )}
-              {activeTab === 'spares' && (
-                <WarehouseSpares
-                  products={products}
-                  externalSearchQuery={globalSearch}
-                  onProductUpdated={handleSavedProduct}
-                />
-              )}
-            </section>
+            {activeTab === 'orders' && (
+              <OrdersTable
+                orders={orders}
+                loading={ordersLoading}
+                externalSearchQuery={globalSearch}
+                focusedOrderId={focusedOrderId}
+                initialStatusFilter={ordersStatusFilter}
+                onClearFocusedOrder={handleClearFocusedOrder}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'products' && (
+              <CatalogOverview
+                products={products}
+                onSavedProduct={handleSavedProduct}
+                onDeletedProduct={handleDeletedProduct}
+                externalSearchQuery={globalSearch}
+                focusedProductId={focusedProductId}
+                onClearFocusedProduct={handleClearFocusedProduct}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'customers' && (
+              <CustomersManager
+                users={users}
+                orders={orders}
+                loading={usersLoading}
+                externalSearchQuery={globalSearch}
+                focusedUserId={focusedUserId}
+                onClearFocusedUser={handleClearFocusedUser}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'service' && (
+              <ServiceDeskManager
+                tickets={mergedTickets}
+                loading={ticketsLoading}
+                externalSearchQuery={globalSearch}
+                focusedTicketId={focusedTicketId}
+                onClearFocusedTicket={handleClearFocusedTicket}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'reviews' && (
+              <ReviewsManager
+                reviews={reviews}
+                products={products}
+                loading={reviewsLoading}
+                externalSearchQuery={globalSearch}
+                onNotify={pushToast}
+              />
+            )}
+
+            {(activeTab === 'automations' || activeTab === 'settings') && (
+              <AutomationsSettingsView
+                mode={activeTab}
+                settings={settings}
+                adminEmail={adminEmail}
+                onNotify={pushToast}
+              />
+            )}
           </div>
-
-          {/* Enterprise Footer */}
-          <footer className="bg-white border-t border-[#E2E8F0] py-3.5 px-6 mt-4">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>Califnco Water Systems Command Desk &copy; {new Date().getFullYear()}</span>
-              </div>
-              <div className="hidden sm:flex items-center gap-3 text-[11px]">
-                <span>Order Fulfillment</span>
-                <span>•</span>
-                <span>Wholesale Partner Network</span>
-                <span>•</span>
-                <span className="text-[#0284C7] font-semibold">Service Desk</span>
-              </div>
-            </div>
-          </footer>
         </main>
       </div>
     </div>

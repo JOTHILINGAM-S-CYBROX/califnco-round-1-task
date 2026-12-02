@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Product, ProductCategory } from '@/lib/types';
+import { AdminToastType } from './Toast';
 import {
   ProductThumb,
   ProductViewModal,
@@ -38,6 +39,7 @@ interface CatalogOverviewProps {
   externalSearchQuery?: string;
   focusedProductId?: string | null;
   onClearFocusedProduct?: () => void;
+  onNotify?: (type: AdminToastType, title: string, message?: string) => void;
 }
 
 export default function CatalogOverview({
@@ -47,6 +49,7 @@ export default function CatalogOverview({
   externalSearchQuery = '',
   focusedProductId = null,
   onClearFocusedProduct,
+  onNotify,
 }: CatalogOverviewProps) {
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
   const [search, setSearch] = useState('');
@@ -54,7 +57,6 @@ export default function CatalogOverview({
   const [pageSize, setPageSize] = useState<PageSizeOption>(10);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Modal states
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
@@ -73,7 +75,6 @@ export default function CatalogOverview({
 
   const effectiveSearch = (search || externalSearchQuery).toLowerCase().trim();
 
-  // Reset page back to 1 whenever filters, search, or pageSize change
   useEffect(() => {
     setCurrentPage(1);
   }, [selectedCategory, effectiveSearch, pageSize]);
@@ -110,40 +111,38 @@ export default function CatalogOverview({
 
   return (
     <>
-      <div ref={scrollRef} className="bg-white rounded-2xl border border-[#E2E8F0] shadow-card">
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 rounded-t-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+      <div ref={scrollRef} className="bg-[#EAEDE6] rounded-2xl border border-[#DCDFD6] shadow-card">
+        <div className="p-4 sm:p-5 border-b border-[#DCDFD6] rounded-t-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center border border-sky-100">
+              <div className="w-8 h-8 rounded-lg bg-[#E3ECE9] text-[#53746D] flex items-center justify-center border border-[#C5D8D2]">
                 <PackageSearch className="w-4 h-4" />
               </div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight tabular-nums">
+              <h2 className="text-base font-bold text-[#1F2724] tracking-tight tabular-nums">
                 {products.length}-Item Master Purifier &amp; Component Catalog
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Active SKUs across Domestic RO, Dispensers, High-Flow Booster Pumps, and OEM Filters.
+            <p className="text-xs text-[#5E6B65] mt-1">
+              Manage retail MRPs, wholesale B2B pricing tiers, bulk minimum quantities, and stock counts.
             </p>
           </div>
 
-          {/* Search + Controls */}
           <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap items-center gap-2.5">
             <div className="w-full sm:w-64 relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7C8882] pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search model, SKU, parts..."
-                className="w-full h-9 pl-8 pr-3 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-[#0284C7] text-slate-800 placeholder:text-slate-400 transition-all"
+                className="w-full h-9 pl-8 pr-3 text-xs bg-[#F4F5F0] border border-[#D4D9CE] rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#668B83]/20 focus:border-[#668B83] text-[#1F2724] placeholder:text-[#7C8882] transition-all"
               />
             </div>
 
             <button
               type="button"
               onClick={() => setIsCreatingProduct(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-card cursor-pointer whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold bg-[#668B83] hover:bg-[#53746D] text-white shadow-card cursor-pointer whitespace-nowrap transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Product</span>
@@ -151,9 +150,8 @@ export default function CatalogOverview({
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="px-4 sm:px-5 py-2.5 bg-[#F8FAFC] border-b border-slate-100 flex flex-wrap gap-2 items-center">
-          <span className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mr-1">
+        <div className="px-4 sm:px-5 py-2.5 bg-[#F4F5F0]/70 border-b border-[#DCDFD6] flex flex-wrap gap-2 items-center">
+          <span className="text-xs font-semibold text-[#5E6B65] flex items-center gap-1.5 mr-1">
             <Filter className="w-3.5 h-3.5" /> Category:
           </span>
           {CATEGORIES.map((cat) => {
@@ -167,14 +165,14 @@ export default function CatalogOverview({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? 'bg-[#0284C7] text-white shadow-card'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-[#E2E8F0]'
+                    ? 'bg-[#668B83] text-white shadow-card'
+                    : 'bg-[#F4F5F0] text-[#55625D] hover:bg-white border border-[#D4D9CE]'
                 }`}
               >
                 <span>{cat}</span>
                 <span
                   className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                    isActive ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-600'
+                    isActive ? 'bg-white/20 text-white' : 'bg-[#EAEDE6] text-[#55625D]'
                   }`}
                 >
                   {count}
@@ -184,24 +182,23 @@ export default function CatalogOverview({
           })}
         </div>
 
-        {/* Catalog Table (sticky thead attaches directly beneath fixed top navbar) */}
-        <div className="w-full">
+        <div className="w-full overflow-x-auto bg-white/70">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 shadow-card">
-              <tr className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="py-3.5 px-5 sm:px-6 bg-slate-50">Product &amp; SKU</th>
-                <th className="py-3.5 px-4 bg-slate-50">Category</th>
-                <th className="py-3.5 px-4 bg-slate-50">Retail MRP</th>
-                <th className="py-3.5 px-4 bg-slate-50">Wholesale Rate</th>
-                <th className="py-3.5 px-4 bg-slate-50">Bulk Min Qty</th>
-                <th className="py-3.5 px-4 bg-slate-50">Stock Level</th>
-                <th className="py-3.5 px-5 sm:px-6 text-right bg-slate-50">Actions</th>
+            <thead className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D4D9CE]">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-[#5E6B65]">
+                <th className="py-3.5 px-5 sm:px-6">Product &amp; SKU</th>
+                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-4">Retail MRP</th>
+                <th className="py-3.5 px-4">Wholesale Rate</th>
+                <th className="py-3.5 px-4">Bulk Min Qty</th>
+                <th className="py-3.5 px-4">Stock Level</th>
+                <th className="py-3.5 px-5 sm:px-6 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-[#E4E7DF] text-xs">
               {paginatedProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={7} className="py-12 text-center text-[#7C8882] text-xs">
                     No matching products found.
                   </td>
                 </tr>
@@ -217,7 +214,7 @@ export default function CatalogOverview({
                   const imgCount = imgList.length;
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={item.id} className="hover:bg-[#F4F5F0]/80 transition-colors">
                       <td className="py-4 px-5 sm:px-6">
                         <div className="flex items-center gap-3">
                           <ProductThumb
@@ -226,16 +223,16 @@ export default function CatalogOverview({
                             className="w-10 h-10 rounded-lg"
                           />
                           <div>
-                            <p className="font-semibold text-slate-900 leading-snug">{item.name}</p>
+                            <p className="font-semibold text-[#1F2724] leading-snug">{item.name}</p>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <p className="text-[11px] text-slate-400 tabular-nums">
+                              <p className="text-[11px] text-[#7C8882] tabular-nums">
                                 SKU: {item.id}
                               </p>
                               <span
                                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border tabular-nums ${
                                   imgCount >= MIN_PRODUCT_IMAGES
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                    ? 'bg-[#E3ECE9] text-[#3F635B] border-[#C5D8D2]'
+                                    : 'bg-[#F5EFE0] text-[#8C7440] border-[#E4D6B6]'
                                 }`}
                               >
                                 <Images className="w-2.5 h-2.5" />
@@ -246,35 +243,37 @@ export default function CatalogOverview({
                         </div>
                       </td>
                       <td className="py-4 px-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-50 text-[#0284C7] border border-sky-200/80">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#E3ECE9] text-[#3F635B] border border-[#C5D8D2]">
                           {item.category}
                         </span>
                       </td>
-                      <td className="py-4 px-4 font-semibold text-slate-900 tabular-nums">
+                      <td className="py-4 px-4 font-bold text-[#1F2724] tabular-nums">
                         ₹{item.retailPrice.toLocaleString('en-IN')}
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-emerald-600 tabular-nums">
+                          <span className="font-bold text-[#53746D] tabular-nums">
                             ₹{item.wholesalePrice.toLocaleString('en-IN')}
                           </span>
-                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E3ECE9] text-[#3F635B] border border-[#C5D8D2] tabular-nums">
                             -{margin}%
                           </span>
                         </div>
                       </td>
-                      <td className="py-4 px-4 font-medium text-slate-600 tabular-nums">
+                      <td className="py-4 px-4 font-medium text-[#55625D] tabular-nums">
                         {item.minBulkQty} units
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-2">
-                          <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                          <div className="w-16 bg-[#E1E5DC] rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="bg-emerald-500 h-1.5 rounded-full"
+                              className={`h-1.5 rounded-full ${
+                                item.stock <= 10 ? 'bg-[#C1A66B]' : 'bg-[#668B83]'
+                              }`}
                               style={{ width: `${Math.min(item.stock * 2, 100)}%` }}
                             />
                           </div>
-                          <span className="font-semibold text-slate-700 text-[11px] tabular-nums">
+                          <span className="font-semibold text-[#1F2724] text-[11px] tabular-nums">
                             {item.stock} in stock
                           </span>
                         </div>
@@ -284,33 +283,27 @@ export default function CatalogOverview({
                           <button
                             type="button"
                             onClick={() => setViewingProduct(item)}
-                            title="View Product & Gallery"
-                            aria-label={`View ${item.name}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50 hover:text-slate-900 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F4F5F0] border border-[#D4D9CE] text-[#1F2724] hover:bg-white cursor-pointer transition-colors"
                           >
-                            <Eye className="w-3.5 h-3.5 text-slate-500" />
+                            <Eye className="w-3.5 h-3.5 text-[#5E6B65]" />
                             <span>View</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setEditingProduct(item)}
-                            title="Edit Product & Upload Images"
-                            aria-label={`Edit ${item.name}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-50 border border-sky-200 text-[#0284C7] hover:bg-sky-100 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#E3ECE9] border border-[#C5D8D2] text-[#3F635B] hover:bg-[#D5E3DF] cursor-pointer transition-colors"
                           >
-                            <Pencil className="w-3.5 h-3.5 text-[#0284C7]" />
+                            <Pencil className="w-3.5 h-3.5 text-[#53746D]" />
                             <span>Edit</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setDeletingProduct(item)}
-                            title="Delete Product"
-                            aria-label={`Delete ${item.name}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F7E8E8] border border-[#E8C8C8] text-[#9B4242] hover:bg-[#F1D8D8] cursor-pointer transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-[#9B4242]" />
                             <span>Delete</span>
                           </button>
                         </div>
@@ -323,7 +316,6 @@ export default function CatalogOverview({
           </table>
         </div>
 
-        {/* Pagination Footer */}
         <TablePagination
           totalItems={filtered.length}
           currentPage={safePage}
@@ -333,7 +325,6 @@ export default function CatalogOverview({
         />
       </div>
 
-      {/* Product Modals */}
       <ProductViewModal
         product={viewingProduct}
         onClose={() => setViewingProduct(null)}
@@ -348,14 +339,24 @@ export default function CatalogOverview({
             setIsCreatingProduct(false);
             setEditingProduct(null);
           }}
-          onSaved={onSavedProduct}
+          onSaved={(saved) => {
+            onSavedProduct(saved);
+            onNotify?.(
+              'success',
+              isCreatingProduct ? 'Product Created' : 'Product Updated',
+              `${saved.name} saved to catalog.`
+            );
+          }}
         />
       )}
 
       <ProductDeleteModal
         product={deletingProduct}
         onClose={() => setDeletingProduct(null)}
-        onDeleted={onDeletedProduct}
+        onDeleted={(deletedId) => {
+          onDeletedProduct(deletedId);
+          onNotify?.('info', 'Product Removed', `SKU ${deletedId} deleted from catalog.`);
+        }}
       />
     </>
   );
