@@ -14,6 +14,7 @@ import {
   Alert,
   Linking,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,10 +28,12 @@ const OsmMapWebView = WebView as unknown as React.ComponentType<
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useModal } from '../context/ModalContext';
+import { useTheme } from '../context/ThemeContext';
 import { DeliveryAddress, Order } from '../types';
 import {
-  getDefaultAddress,
+  getEmptyAddress,
+  getSavedDeliveryAddress,
+  saveDeliveryAddress,
   searchOsmAddress,
   reverseGeocodeOsm,
 } from '../services/osmService';
@@ -40,6 +43,7 @@ import { collection, doc, getDoc, increment, runTransaction, serverTimestamp } f
 import { db } from '../services/firebase';
 import { AddressPickerModal } from '../components/AddressPickerModal';
 import { RazorpayCheckoutModal } from '../components/RazorpayCheckoutModal';
+import { ToastBanner, ToastType } from '../components/ToastBanner';
 
 interface CheckoutScreenProps {
   navigation: any;
@@ -149,23 +153,40 @@ function buildLeafletMapHtml(initialLat: number, initialLng: number): string {
 
 export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, setPendingCheckout } = useAuth();
   const { items, totalAmount, totalSavings, clearCart } = useCart();
-  const { showWarning, showError } = useModal();
+  const { isDark, tokens } = useTheme();
 
-  const initialDefault = useMemo(() => getDefaultAddress(), []);
-  const [address, setAddress] = useState<DeliveryAddress>(initialDefault);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    type: ToastType;
+    title: string;
+    message: string;
+  }>({ visible: false, type: 'info', title: '', message: '' });
+
+  const showToast = useCallback((type: ToastType, title: string, message: string) => {
+    setToast({ visible: true, type, title, message });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  }, []);
+
+  const initialEmpty = useMemo(() => getEmptyAddress(), []);
+  const [address, setAddress] = useState<DeliveryAddress>(initialEmpty);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [razorpayVisible, setRazorpayVisible] = useState(false);
   const [razorpayKey, setRazorpayKey] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState<Order | null>(null);
+  const payLockRef = useRef(false);
+  const finalizeLockRef = useRef(false);
 
   // Interactive Map, GPS, & Inline Search State
   const webViewRef = useRef<WebView>(null);
   const mapHtml = useMemo(
-    () => buildLeafletMapHtml(initialDefault.lat, initialDefault.lng),
-    [initialDefault.lat, initialDefault.lng]
+    () => buildLeafletMapHtml(initialEmpty.lat, initialEmpty.lng),
+    [initialEmpty.lat, initialEmpty.lng]
   );
   const [isMapInteracting, setIsMapInteracting] = useState(false);
   const [isResolvingPin, setIsResolvingPin] = useState(false);
@@ -184,6 +205,20 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       `if (window.setPin) { window.setPin(${safeLat}, ${safeLng}, ${zoom}); } true;`
     );
   }, []);
+
+  // Hydrate previously confirmed delivery address from AsyncStorage if present
+  useEffect(() => {
+    let active = true;
+    getSavedDeliveryAddress().then((saved) => {
+      if (active && saved) {
+        setAddress(saved);
+        syncMapPin(saved.lat, saved.lng, 16);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [syncMapPin]);
 
   // Debounced inline OpenStreetMap address autocomplete
   useEffect(() => {
@@ -221,6 +256,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
     try {
       const resolved = await reverseGeocodeOsm(lat, lng);
       setAddress(resolved);
+      saveDeliveryAddress(resolved);
     } finally {
       setIsResolvingPin(false);
     }
@@ -229,6 +265,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   const handleSelectAddressResult = useCallback(
     (selected: DeliveryAddress) => {
       setAddress(selected);
+      saveDeliveryAddress(selected);
       setSearchQuery('');
       setSearchResults([]);
       syncMapPin(selected.lat, selected.lng, 16);
@@ -352,6 +389,8 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   };
 
   const finalizeOrderAfterPayment = async (paymentId: string) => {
+    if (finalizeLockRef.current || orderPlaced) return;
+    finalizeLockRef.current = true;
     setRazorpayVisible(false);
     setIsProcessing(true);
 
@@ -419,6 +458,8 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         id: orderId,
       };
 
+      saveDeliveryAddress(address);
+
       if (user?.email) {
         sendOrderConfirmationEmail(savedOrder, user.email).catch((e) =>
           console.warn('Email confirmation notice:', e?.message || e)
@@ -432,10 +473,18 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
       clearCart();
       setOrderPlaced(savedOrder);
+      showToast(
+        'success',
+        'Order Placed',
+        `Order #${orderId.slice(-6).toUpperCase()} confirmed.`
+      );
     } catch (err: any) {
-      showError(
+      finalizeLockRef.current = false;
+      payLockRef.current = false;
+      showToast(
+        'error',
         'Order Save Error',
-        err?.message || 'Payment succeeded, but saving the order failed. Please contact support with Payment ID: ' + paymentId
+        err?.message || `Saving order failed (Payment ID: ${paymentId}).`
       );
     } finally {
       setIsProcessing(false);
@@ -443,20 +492,37 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   };
 
   const handlePayNow = async () => {
+    if (payLockRef.current || isProcessing || razorpayVisible || orderPlaced) {
+      return;
+    }
+
+    if (!user) {
+      setPendingCheckout(true);
+      navigation.navigate('Login', { redirectTo: 'Checkout' });
+      return;
+    }
+
     if (items.length === 0) {
-      showWarning('Empty Cart', 'Please add items to cart before proceeding.');
+      showToast('error', 'Empty Cart', 'Add items to your cart before checking out.');
+      return;
+    }
+
+    if (!address.text.trim()) {
+      showToast(
+        'error',
+        'Delivery Address Required',
+        'Search an address, tap the map, or use GPS.'
+      );
       return;
     }
 
     const keyId = getStripePublishableKey();
     if (!keyId) {
-      showError(
-        'Payment Unavailable',
-        'Payment gateway key is not configured. Please contact support.'
-      );
+      showToast('error', 'Payment Unavailable', 'Payment gateway is currently unavailable.');
       return;
     }
 
+    payLockRef.current = true;
     setIsProcessing(true);
     try {
       const stockChecks = await Promise.all(
@@ -471,16 +537,20 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
       for (const { cartItem, liveStock } of stockChecks) {
         if (liveStock <= 0) {
-          showError(
+          payLockRef.current = false;
+          showToast(
+            'error',
             'Out of Stock',
-            `${cartItem.product.name} is currently out of stock. Please remove it from your cart.`
+            `${cartItem.product.name} is currently out of stock.`
           );
           return;
         }
         if (cartItem.quantity > liveStock) {
-          showError(
+          payLockRef.current = false;
+          showToast(
+            'error',
             'Insufficient Stock',
-            `Only ${liveStock} unit(s) of ${cartItem.product.name} available. Please update your cart quantity.`
+            `Only ${liveStock} unit(s) of ${cartItem.product.name} available.`
           );
           return;
         }
@@ -489,9 +559,11 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
       setRazorpayKey(keyId);
       setRazorpayVisible(true);
     } catch (err: any) {
-      showError(
-        'Stock Verification Failed',
-        err?.message || 'Unable to verify product availability right now.'
+      payLockRef.current = false;
+      showToast(
+        'error',
+        'Stock Check Failed',
+        err?.message || 'Unable to verify product availability.'
       );
     } finally {
       setIsProcessing(false);
@@ -501,66 +573,108 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   // Order Success Screen View
   if (orderPlaced) {
     return (
-      <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-        <StatusBar style="dark" />
+      <View
+        style={[
+          styles.safeArea,
+          { paddingTop: Math.max(insets.top, 16), backgroundColor: tokens.bg },
+        ]}
+      >
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ToastBanner
+          visible={toast.visible}
+          type={toast.type}
+          title={toast.title}
+          message={toast.message}
+          onDismiss={dismissToast}
+        />
         <View style={styles.successContainer}>
           <View style={styles.successIconBadge}>
             <Text style={styles.successCheckmark}>✓</Text>
           </View>
 
-          <Text style={styles.successTitle}>Order Placed Successfully!</Text>
-          <Text style={styles.successSubtitle}>
-            Order ID: <Text style={styles.orderIdHighlight}>#{orderPlaced.id}</Text>
+          <Text style={[styles.successTitle, { color: tokens.text }]}>
+            Order Placed Successfully!
+          </Text>
+          <Text style={[styles.successSubtitle, { color: tokens.subtext }]}>
+            Order ID:{' '}
+            <Text style={[styles.orderIdHighlight, { color: tokens.primary }]}>
+              #{orderPlaced.id}
+            </Text>
           </Text>
 
-          <View style={styles.successReceiptCard}>
+          <View
+            style={[
+              styles.successReceiptCard,
+              { backgroundColor: tokens.card, borderColor: tokens.border },
+            ]}
+          >
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptLabel}>Transaction ID</Text>
-              <Text style={styles.receiptValue}>{orderPlaced.paymentId}</Text>
+              <Text style={[styles.receiptLabel, { color: tokens.subtext }]}>Transaction ID</Text>
+              <Text style={[styles.receiptValue, { color: tokens.text }]}>
+                {orderPlaced.paymentId}
+              </Text>
             </View>
 
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptLabel}>Payment Method</Text>
-              <Text style={styles.receiptValue}>Online Payment (UPI / Card)</Text>
+              <Text style={[styles.receiptLabel, { color: tokens.subtext }]}>Payment Method</Text>
+              <Text style={[styles.receiptValue, { color: tokens.text }]}>
+                Online Payment (UPI / Card)
+              </Text>
             </View>
 
             <View style={styles.receiptRow}>
-              <Text style={styles.receiptLabel}>Total Paid</Text>
-              <Text style={styles.receiptTotal}>{formatINR(orderPlaced.totalAmount)}</Text>
+              <Text style={[styles.receiptLabel, { color: tokens.subtext }]}>Total Paid</Text>
+              <Text style={[styles.receiptTotal, { color: tokens.primary }]}>
+                {formatINR(orderPlaced.totalAmount)}
+              </Text>
             </View>
 
-            <View style={styles.receiptDivider} />
+            <View style={[styles.receiptDivider, { backgroundColor: tokens.border }]} />
 
-            <Text style={styles.receiptLabel}>Delivery Destination</Text>
-            <Text style={styles.receiptAddressText} numberOfLines={2}>
+            <Text style={[styles.receiptLabel, { color: tokens.subtext }]}>
+              Delivery Destination
+            </Text>
+            <Text style={[styles.receiptAddressText, { color: tokens.text }]} numberOfLines={2}>
               {orderPlaced.deliveryAddress.text}
             </Text>
           </View>
 
-          <View style={styles.alertNotifBox}>
-            <Text style={styles.alertNotifTitle}>Order Confirmation Sent</Text>
-            <Text style={styles.alertNotifText}>
+          <View
+            style={[
+              styles.alertNotifBox,
+              { backgroundColor: tokens.infoBg, borderColor: tokens.infoBorder },
+            ]}
+          >
+            <Text style={[styles.alertNotifTitle, { color: tokens.infoText }]}>
+              Order Confirmation Sent
+            </Text>
+            <Text style={[styles.alertNotifText, { color: tokens.subtext }]}>
               • Order receipt emailed to {user?.email || 'your email'}
             </Text>
-            <Text style={styles.alertNotifText}>
+            <Text style={[styles.alertNotifText, { color: tokens.subtext }]}>
               • Order update SMS sent to {user?.phone || 'your registered phone'}
             </Text>
           </View>
 
           <TouchableOpacity
-            style={styles.ordersButton}
-            onPress={() => navigation.navigate('Orders')}
-            activeOpacity={0.8}
+            style={[styles.ordersButton, { backgroundColor: tokens.primaryBtn }]}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Orders' })}
+            activeOpacity={0.75}
           >
             <Text style={styles.ordersButtonText}>View in Order History</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.continueShoppingBtn}
-            onPress={() => navigation.navigate('CatalogList')}
-            activeOpacity={0.7}
+            style={[
+              styles.continueShoppingBtn,
+              { backgroundColor: tokens.card, borderColor: tokens.border },
+            ]}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'CatalogTab' })}
+            activeOpacity={0.75}
           >
-            <Text style={styles.continueShoppingBtnText}>Return to Catalog</Text>
+            <Text style={[styles.continueShoppingBtnText, { color: tokens.subtext }]}>
+              Return to Catalog
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -568,56 +682,87 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   }
 
   return (
-    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar style="dark" />
+    <KeyboardAvoidingView
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 16), backgroundColor: tokens.card },
+      ]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <ToastBanner
+        visible={toast.visible}
+        type={toast.type}
+        title={toast.title}
+        message={toast.message}
+        onDismiss={dismissToast}
+      />
 
       {/* Navigation Header */}
-      <View style={styles.navBar}>
+      <View
+        style={[
+          styles.navBar,
+          { backgroundColor: tokens.card, borderBottomColor: tokens.border },
+        ]}
+      >
         <TouchableOpacity
-          style={styles.backButton}
+          style={[styles.backButton, { backgroundColor: tokens.cardSubtle }]}
           onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
+          activeOpacity={0.75}
         >
-          <Text style={styles.backButtonText}>← Back to Cart</Text>
+          <Text style={[styles.backButtonText, { color: tokens.primary }]}>← Back to Cart</Text>
         </TouchableOpacity>
-        <Text style={styles.navTitle}>Secure Checkout</Text>
+        <Text style={[styles.navTitle, { color: tokens.text }]}>Secure Checkout</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: tokens.bg }]}
+        style={{ backgroundColor: tokens.bg }}
         scrollEnabled={!isMapInteracting}
         keyboardShouldPersistTaps="handled"
       >
         {/* Interactive Delivery Address & Map Section */}
-        <View style={styles.cardSection}>
+        <View
+          style={[
+            styles.cardSection,
+            { backgroundColor: tokens.card, borderColor: tokens.border },
+          ]}
+        >
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleGroup}>
-              <Ionicons name="location-outline" size={18} color={colors.primary} />
-              <Text style={styles.sectionTitle}>Delivery Address</Text>
+              <Ionicons name="location-outline" size={18} color={tokens.primary} />
+              <Text style={[styles.sectionTitle, { color: tokens.text }]}>Delivery Address</Text>
             </View>
             <TouchableOpacity
               onPress={() => setAddressModalVisible(true)}
-              style={styles.changeAddressBtn}
+              style={[styles.changeAddressBtn, { backgroundColor: tokens.infoBg }]}
               activeOpacity={0.75}
             >
-              <Text style={styles.changeAddressBtnText}>Full Search</Text>
+              <Text style={[styles.changeAddressBtnText, { color: tokens.primary }]}>
+                Full Search
+              </Text>
             </TouchableOpacity>
           </View>
 
           {/* Inline OpenStreetMap Address Search Autocomplete */}
-          <View style={styles.searchInputRow}>
-            <Ionicons name="search-outline" size={16} color={colors.textMuted} />
+          <View
+            style={[
+              styles.searchInputRow,
+              { backgroundColor: tokens.inputBg, borderColor: tokens.border },
+            ]}
+          >
+            <Ionicons name="search-outline" size={16} color={tokens.textMuted} />
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: tokens.text }]}
               placeholder="Search street, area, landmark, or PIN code..."
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={tokens.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
               returnKeyType="search"
             />
             {isSearching ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ActivityIndicator size="small" color={tokens.primary} />
             ) : searchQuery.length > 0 ? (
               <TouchableOpacity
                 onPress={() => {
@@ -626,19 +771,25 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+                <Ionicons name="close-circle" size={16} color={tokens.textMuted} />
               </TouchableOpacity>
             ) : null}
           </View>
 
           {/* Inline Autocomplete Suggestions */}
           {searchResults.length > 0 && (
-            <View style={styles.autocompleteDropdown}>
+            <View
+              style={[
+                styles.autocompleteDropdown,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+            >
               {searchResults.map((item, idx) => (
                 <TouchableOpacity
                   key={`${item.lat}-${item.lng}-${idx}`}
                   style={[
                     styles.autocompleteRow,
+                    { borderBottomColor: tokens.border },
                     idx === searchResults.length - 1 && styles.autocompleteRowLast,
                   ]}
                   onPress={() => handleSelectAddressResult(item)}
@@ -647,14 +798,17 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
                   <Ionicons
                     name="location"
                     size={15}
-                    color={colors.primary}
+                    color={tokens.primary}
                     style={{ marginTop: 2 }}
                   />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.autocompleteText} numberOfLines={2}>
+                    <Text
+                      style={[styles.autocompleteText, { color: tokens.text }]}
+                      numberOfLines={2}
+                    >
                       {item.text}
                     </Text>
-                    <Text style={styles.autocompleteCoords}>
+                    <Text style={[styles.autocompleteCoords, { color: tokens.textMuted }]}>
                       {item.lat.toFixed(4)}°, {item.lng.toFixed(4)}°
                     </Text>
                   </View>
@@ -665,24 +819,27 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
           {/* Use My Current GPS Location Button */}
           <TouchableOpacity
-            style={styles.gpsButton}
+            style={[
+              styles.gpsButton,
+              { backgroundColor: tokens.infoBg, borderColor: tokens.infoBorder },
+            ]}
             onPress={handleUseCurrentLocation}
             disabled={isLocatingGps}
             activeOpacity={0.8}
           >
             {isLocatingGps ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ActivityIndicator size="small" color={tokens.primary} />
             ) : (
-              <Ionicons name="navigate-outline" size={15} color={colors.primary} />
+              <Ionicons name="navigate-outline" size={15} color={tokens.primary} />
             )}
-            <Text style={styles.gpsButtonText}>
+            <Text style={[styles.gpsButtonText, { color: tokens.primary }]}>
               {isLocatingGps ? 'Detecting GPS Location...' : 'Use My Current Location'}
             </Text>
           </TouchableOpacity>
 
           {/* Interactive OpenStreetMap Pin-Drop Card */}
           <View
-            style={styles.mapContainer}
+            style={[styles.mapContainer, { borderColor: tokens.border }]}
             onTouchStart={() => setIsMapInteracting(true)}
             onTouchEnd={() => setIsMapInteracting(false)}
             onTouchCancel={() => setIsMapInteracting(false)}
@@ -703,92 +860,152 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
           </View>
 
           {/* Confirmed Address Readout */}
-          <View style={styles.addressDisplayCard}>
+          <View
+            style={[
+              styles.addressDisplayCard,
+              { backgroundColor: tokens.bg, borderColor: tokens.border },
+            ]}
+          >
             <View style={styles.addressTopRow}>
-              <Text style={styles.addressName}>{user?.name || 'Customer'}</Text>
+              <Text style={[styles.addressName, { color: tokens.text }]}>
+                {user?.name || 'Delivery Recipient'}
+              </Text>
               {isResolvingPin && (
                 <View style={styles.resolvingBadge}>
-                  <ActivityIndicator size="small" color={colors.primary} />
-                  <Text style={styles.resolvingText}>Resolving address...</Text>
+                  <ActivityIndicator size="small" color={tokens.primary} />
+                  <Text style={[styles.resolvingText, { color: tokens.primary }]}>
+                    Resolving address...
+                  </Text>
                 </View>
               )}
             </View>
-            <Text style={styles.addressText}>{address.text}</Text>
+            <Text style={[styles.addressText, { color: tokens.subtext }]}>
+              {address.text.trim()
+                ? address.text
+                : 'No delivery address selected yet. Search above, tap the map, or use GPS.'}
+            </Text>
 
-            <View style={styles.osmBadgeRow}>
-              <View style={styles.osmBadge}>
-                <Text style={styles.osmBadgeText}>
-                  Pinned Coordinates: {address.lat.toFixed(4)}°, {address.lng.toFixed(4)}°
-                </Text>
+            {address.text.trim().length > 0 && (
+              <View style={styles.osmBadgeRow}>
+                <View style={[styles.osmBadge, { backgroundColor: tokens.infoBg }]}>
+                  <Text style={[styles.osmBadgeText, { color: tokens.infoText }]}>
+                    Pinned Coordinates: {address.lat.toFixed(4)}°, {address.lng.toFixed(4)}°
+                  </Text>
+                </View>
               </View>
-            </View>
+            )}
           </View>
         </View>
 
         {/* Order Summary Section */}
-        <View style={styles.cardSection}>
-          <Text style={styles.sectionTitle}>Items in Order ({items.length})</Text>
+        <View
+          style={[
+            styles.cardSection,
+            { backgroundColor: tokens.card, borderColor: tokens.border },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: tokens.text }]}>
+            Items in Order ({items.length})
+          </Text>
 
           {items.map((item) => (
-            <View key={item.product.id} style={styles.orderItemRow}>
+            <View
+              key={item.product.id}
+              style={[styles.orderItemRow, { borderBottomColor: tokens.border }]}
+            >
               <View style={styles.itemTitleCol}>
-                <Text style={styles.itemName} numberOfLines={1}>
+                <Text style={[styles.itemName, { color: tokens.text }]} numberOfLines={1}>
                   {item.product.name}
                 </Text>
-                <Text style={styles.itemSubtext}>
+                <Text style={[styles.itemSubtext, { color: tokens.subtext }]}>
                   Qty: {item.quantity} × {formatINR(item.unitPrice)}
                 </Text>
               </View>
-              <Text style={styles.itemPrice}>{formatINR(item.totalPrice)}</Text>
+              <Text style={[styles.itemPrice, { color: tokens.text }]}>
+                {formatINR(item.totalPrice)}
+              </Text>
             </View>
           ))}
 
           {totalSavings > 0 && (
             <View style={styles.savingsRow}>
-              <Text style={styles.savingsLabel}>Wholesale Bulk Savings</Text>
-              <Text style={styles.savingsValue}>−{formatINR(totalSavings)}</Text>
+              <Text style={[styles.savingsLabel, { color: tokens.successText }]}>
+                Wholesale Bulk Savings
+              </Text>
+              <Text style={[styles.savingsValue, { color: tokens.successText }]}>
+                −{formatINR(totalSavings)}
+              </Text>
             </View>
           )}
 
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total Payable</Text>
-            <Text style={styles.totalValue}>{formatINR(totalAmount)}</Text>
+          <View style={[styles.totalRow, { borderTopColor: tokens.border }]}>
+            <Text style={[styles.totalLabel, { color: tokens.text }]}>Total Payable</Text>
+            <Text style={[styles.totalValue, { color: tokens.primary }]}>
+              {formatINR(totalAmount)}
+            </Text>
           </View>
         </View>
 
         {/* Payment Method Section */}
-        <View style={styles.cardSection}>
-          <Text style={styles.sectionTitle}>Payment Gateway</Text>
+        <View
+          style={[
+            styles.cardSection,
+            { backgroundColor: tokens.card, borderColor: tokens.border },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: tokens.text }]}>Payment Gateway</Text>
 
-          <View style={styles.paymentMethodCard}>
-            <View style={styles.radioSelected}>
-              <View style={styles.radioInner} />
+          <View
+            style={[
+              styles.paymentMethodCard,
+              { backgroundColor: tokens.bg, borderColor: tokens.border },
+            ]}
+          >
+            <View style={[styles.radioSelected, { borderColor: tokens.primary }]}>
+              <View style={[styles.radioInner, { backgroundColor: tokens.primary }]} />
             </View>
             <View style={styles.paymentInfo}>
-              <Text style={styles.paymentTitle}>Online Payment</Text>
-              <Text style={styles.paymentSubtitle}>
+              <Text style={[styles.paymentTitle, { color: tokens.text }]}>Online Payment</Text>
+              <Text style={[styles.paymentSubtitle, { color: tokens.subtext }]}>
                 Supports UPI, Credit/Debit Cards, NetBanking, and Wallets
               </Text>
             </View>
-            <View style={styles.testBadge}>
-              <Text style={styles.testBadgeText}>SECURE</Text>
+            <View style={[styles.testBadge, { backgroundColor: tokens.successBg }]}>
+              <Text style={[styles.testBadgeText, { color: tokens.successText }]}>SECURE</Text>
             </View>
           </View>
         </View>
       </ScrollView>
 
       {/* Sticky Bottom Pay Button */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            paddingBottom: Math.max(insets.bottom, 14),
+            backgroundColor: tokens.card,
+            borderTopColor: tokens.border,
+          },
+        ]}
+      >
         <View style={styles.bottomTotalCol}>
-          <Text style={styles.bottomTotalLabel}>Total Amount</Text>
-          <Text style={styles.bottomTotalValue}>{formatINR(totalAmount)}</Text>
+          <Text style={[styles.bottomTotalLabel, { color: tokens.textMuted }]}>
+            Total Amount
+          </Text>
+          <Text style={[styles.bottomTotalValue, { color: tokens.text }]}>
+            {formatINR(totalAmount)}
+          </Text>
         </View>
 
         <TouchableOpacity
-          style={[styles.payButton, isProcessing && styles.buttonDisabled]}
+          style={[
+            styles.payButton,
+            { backgroundColor: tokens.primaryBtn },
+            isProcessing && styles.buttonDisabled,
+          ]}
           onPress={handlePayNow}
           disabled={isProcessing}
-          activeOpacity={0.85}
+          activeOpacity={0.75}
         >
           {isProcessing ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
@@ -813,15 +1030,17 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
         options={paymentOptions}
         onSuccess={finalizeOrderAfterPayment}
         onError={(msg) => {
+          payLockRef.current = false;
           setRazorpayVisible(false);
-          showError('Payment Failed', msg);
+          showToast('error', 'Payment Failed', msg);
         }}
         onCancel={() => {
+          payLockRef.current = false;
           setRazorpayVisible(false);
-          showWarning('Payment Cancelled', 'Your payment was cancelled. No order has been placed.');
+          showToast('info', 'Payment Cancelled', 'No order has been placed.');
         }}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 

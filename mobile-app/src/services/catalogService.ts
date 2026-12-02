@@ -1,73 +1,174 @@
 /**
  * Califnco Product Catalog Service
- * Loads 55 items from local verified catalog and syncs with Cloud Firestore /products.
+ * Reads 100% live catalog data from Firestore `/products` with memory + AsyncStorage
+ * stale-while-revalidate (SWR) caching for instant renders and tab switching.
  */
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { collection, getDocs, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { Product, ProductCategory } from '../types';
 
-// Load default 55-item dataset
-export const defaultProducts: Product[] = require('../data/products.json');
+const PRODUCTS_CACHE_KEY = '@califnco_products_cache_v1';
 
-export const getProducts = async (
+let memoryProductsCache: Product[] | null = null;
+let inflightFetch: Promise<Product[]> | null = null;
+
+function filterProductsList(
+  products: Product[],
   category?: ProductCategory | 'All',
   searchQuery?: string
-): Promise<Product[]> => {
-  let list: Product[] = [...defaultProducts];
+): Product[] {
+  let list = products;
 
-  // Try fetching live products from Firestore with a short timeout to prevent UI hang
-  try {
-    const fetchPromise = getDocs(collection(db, 'products'));
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Firestore timeout')), 1000)
-    );
-    const querySnapshot = (await Promise.race([fetchPromise, timeoutPromise])) as any;
-    if (querySnapshot && !querySnapshot.empty) {
-      const remoteProducts: Product[] = [];
-      querySnapshot.forEach((doc: any) => {
-        remoteProducts.push({ id: doc.id, ...doc.data() } as Product);
-      });
-      if (remoteProducts.length > 0) {
-        list = remoteProducts;
-      }
-    }
-  } catch (err) {
-    // Graceful instantaneous fallback to verified 55 items
-  }
-
-  // Filter by category
   if (category && category !== 'All') {
     list = list.filter((p) => p.category === category);
   }
 
-  // Filter by search query
   if (searchQuery && searchQuery.trim().length > 0) {
     const q = searchQuery.toLowerCase().trim();
     list = list.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
     );
   }
 
   return list;
+}
+
+async function persistProductsCache(products: Product[]): Promise<void> {
+  memoryProductsCache = products;
+  try {
+    await AsyncStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(products));
+  } catch {
+    // Ignore storage quota or serialization errors
+  }
+}
+
+export function getCachedProductsSync(): Product[] | null {
+  return memoryProductsCache;
+}
+
+export async function getCachedProducts(): Promise<Product[]> {
+  if (memoryProductsCache) {
+    return memoryProductsCache;
+  }
+  try {
+    const raw = await AsyncStorage.getItem(PRODUCTS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      memoryProductsCache = parsed as Product[];
+      return memoryProductsCache;
+    }
+  } catch {
+    // Ignore malformed cache
+  }
+  return [];
+}
+
+export async function fetchLiveProducts(): Promise<Product[]> {
+  if (inflightFetch) {
+    return inflightFetch;
+  }
+
+  inflightFetch = (async () => {
+    try {
+      const querySnapshot = await getDocs(collection(db, 'products'));
+      const remoteProducts: Product[] = [];
+      querySnapshot.forEach((docSnap) => {
+        remoteProducts.push({ id: docSnap.id, ...docSnap.data() } as Product);
+      });
+      await persistProductsCache(remoteProducts);
+      return remoteProducts;
+    } finally {
+      inflightFetch = null;
+    }
+  })();
+
+  return inflightFetch;
+}
+
+/**
+ * Stale-while-revalidate product fetch:
+ * Returns cached products immediately if present while revalidating in the background.
+ * On cold start with no cache, awaits the live Firestore fetch.
+ */
+export const getProducts = async (
+  category?: ProductCategory | 'All',
+  searchQuery?: string
+): Promise<Product[]> => {
+  const cached = await getCachedProducts();
+  if (cached.length > 0) {
+    fetchLiveProducts().catch(() => {});
+    return filterProductsList(cached, category, searchQuery);
+  }
+
+  try {
+    const live = await fetchLiveProducts();
+    return filterProductsList(live, category, searchQuery);
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Subscribes to live Firestore product updates and updates memory + AsyncStorage caches.
+ */
+export function subscribeToProducts(
+  onUpdate: (products: Product[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  return onSnapshot(
+    collection(db, 'products'),
+    (snapshot) => {
+      const liveList: Product[] = [];
+      snapshot.forEach((docSnap) => {
+        liveList.push({ id: docSnap.id, ...docSnap.data() } as Product);
+      });
+      persistProductsCache(liveList);
+      onUpdate(liveList);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export const getCachedProductById = async (id: string): Promise<Product | undefined> => {
+  const cached = await getCachedProducts();
+  return cached.find((p) => p.id === id);
 };
 
 export const getProductById = async (id: string): Promise<Product | undefined> => {
   try {
     const docSnap = await getDoc(doc(db, 'products', id));
     if (docSnap.exists()) {
-      return { id: docSnap.id, ...docSnap.data() } as Product;
+      const liveProduct = { id: docSnap.id, ...docSnap.data() } as Product;
+      if (memoryProductsCache) {
+        const idx = memoryProductsCache.findIndex((p) => p.id === id);
+        if (idx > -1) {
+          const next = [...memoryProductsCache];
+          next[idx] = liveProduct;
+          persistProductsCache(next);
+        }
+      }
+      return liveProduct;
     }
-  } catch (err) {
-    // fallback
+  } catch {
+    // Fall back to cached copy if temporarily offline
   }
 
-  return defaultProducts.find((p) => p.id === id);
+  return getCachedProductById(id);
 };
 
 export default {
   getProducts,
-  getProductById
+  getProductById,
+  getCachedProductById,
+  getCachedProducts,
+  getCachedProductsSync,
+  fetchLiveProducts,
+  subscribeToProducts,
 };

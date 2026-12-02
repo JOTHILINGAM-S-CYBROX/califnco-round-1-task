@@ -13,6 +13,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 export interface CalifncoLoaderProps {
   message?: string;
@@ -21,6 +22,7 @@ export interface CalifncoLoaderProps {
 export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
   message = 'Preparing your catalog...',
 }) => {
+  const { isDark, tokens } = useTheme();
   // Concentric ripple rings
   const ripple1Scale = useRef(new Animated.Value(0.85)).current;
   const ripple1Opacity = useRef(new Animated.Value(0.45)).current;
@@ -149,8 +151,8 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
   });
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={[styles.container, { backgroundColor: tokens.bg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Concentric Water-Ripple Emblem */}
       <View style={styles.emblemStage}>
@@ -178,6 +180,8 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
           style={[
             styles.dropletCircle,
             {
+              backgroundColor: tokens.primaryBtn,
+              borderColor: tokens.card,
               transform: [{ scale: dropletScale }],
             },
           ]}
@@ -187,17 +191,17 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
       </View>
 
       {/* Brand Typography */}
-      <Text style={styles.brandTitle}>CALIFNCO</Text>
-      <Text style={styles.brandSubtitle}>Pure Water Solutions</Text>
+      <Text style={[styles.brandTitle, { color: tokens.text }]}>CALIFNCO</Text>
+      <Text style={[styles.brandSubtitle, { color: tokens.primary }]}>Pure Water Solutions</Text>
 
       {/* Animated Three-Dot Progress Wave */}
       <View style={styles.dotsRow}>
-        <Animated.View style={[styles.dot, getDotStyle(dot1Anim)]} />
+        <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot1Anim)]} />
         <Animated.View style={[styles.dot, styles.dotAccent, getDotStyle(dot2Anim)]} />
-        <Animated.View style={[styles.dot, getDotStyle(dot3Anim)]} />
+        <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot3Anim)]} />
       </View>
 
-      {!!message && <Text style={styles.messageText}>{message}</Text>}
+      {!!message && <Text style={[styles.messageText, { color: tokens.subtext }]}>{message}</Text>}
     </View>
   );
 };

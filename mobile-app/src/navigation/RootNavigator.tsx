@@ -1,18 +1,22 @@
 /**
  * RootNavigator - Central Mobile Navigation Flow
- * Strictly routes unapproved dealers to PendingApprovalScreen until admin approves.
+ * Opens directly into customer tabs for guest browsing.
+ * Routes unapproved dealers to PendingApprovalScreen until verified.
+ * Configures deep linking (califnco://product/:productId) and exposes Checkout/Login/Register.
  */
 import React from 'react';
-import { Text, StyleSheet } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import * as Linking from 'expo-linking';
+import { StatusBar } from 'expo-status-bar';
+import { NavigationContainer, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
 import { CalifncoLoader } from '../components/CalifncoLoader';
+import { CustomTabBar } from '../components/CustomTabBar';
+import { GlobalToastHost } from '../components/ToastBanner';
 
 // Screens
 import LoginScreen from '../screens/LoginScreen';
@@ -29,43 +33,56 @@ import ProfileScreen from '../screens/ProfileScreen';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Catalog & Checkout Stack
+const linkingPrefix = Linking.createURL('/');
+
+const linking: LinkingOptions<any> = {
+  prefixes: [linkingPrefix, 'califnco://'],
+  config: {
+    initialRouteName: 'MainTabs',
+    screens: {
+      MainTabs: {
+        screens: {
+          CatalogTab: {
+            initialRouteName: 'CatalogList',
+            screens: {
+              CatalogList: 'catalog',
+              ProductDetail: 'product/:productId',
+            },
+          },
+          Cart: 'cart',
+          Orders: 'orders',
+          Service: 'service',
+          Profile: 'profile',
+        },
+      },
+      Checkout: 'checkout',
+      Login: 'login',
+      Register: 'register',
+    },
+  },
+};
+
+// Catalog Stack
 const CatalogStack = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="CatalogList" component={CatalogScreen} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
-      <Stack.Screen name="Checkout" component={CheckoutScreen} />
     </Stack.Navigator>
   );
 };
 
-// Main App Tabs
+// Main App Tabs (accessible to guests & authenticated customers/verified dealers)
 const MainTabs = () => {
   const { totalItems } = useCart();
-  const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 10);
+  const { tokens } = useTheme();
 
   return (
     <Tab.Navigator
+      tabBar={(props) => <CustomTabBar {...props} />}
+      sceneContainerStyle={{ backgroundColor: tokens.bg }}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface, // pure white #FFFFFF
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: 58 + bottomInset,
-          paddingBottom: bottomInset,
-          paddingTop: 8,
-          elevation: 10,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.06,
-          shadowRadius: 6,
-        },
-        tabBarActiveTintColor: colors.primary, // sky-600 #0284C7
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: styles.tabBarLabel,
       }}
     >
       <Tab.Screen
@@ -73,7 +90,6 @@ const MainTabs = () => {
         component={CatalogStack}
         options={{
           tabBarLabel: 'Catalog',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>🛒</Text>,
         }}
       />
       <Tab.Screen
@@ -81,9 +97,7 @@ const MainTabs = () => {
         component={CartScreen}
         options={{
           tabBarLabel: 'Cart',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>🛍️</Text>,
           tabBarBadge: totalItems > 0 ? totalItems : undefined,
-          tabBarBadgeStyle: styles.tabBadge,
         }}
       />
       <Tab.Screen
@@ -91,7 +105,6 @@ const MainTabs = () => {
         component={OrdersScreen}
         options={{
           tabBarLabel: 'Orders',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>📦</Text>,
         }}
       />
       <Tab.Screen
@@ -99,7 +112,6 @@ const MainTabs = () => {
         component={ServiceDeskScreen}
         options={{
           tabBarLabel: 'Service Desk',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>🔧</Text>,
         }}
       />
       <Tab.Screen
@@ -107,71 +119,52 @@ const MainTabs = () => {
         component={ProfileScreen}
         options={{
           tabBarLabel: 'Profile',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>👤</Text>,
         }}
       />
     </Tab.Navigator>
   );
 };
 
-// Auth Stack for unauthenticated users
-const AuthStack = () => {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
-    </Stack.Navigator>
-  );
-};
-
 export const RootNavigator: React.FC = () => {
   const { user, loading } = useAuth();
+  const { isDark, tokens } = useTheme();
 
   if (loading) {
     return <CalifncoLoader />;
   }
 
+  const isPendingDealer = Boolean(user && user.role === 'dealer' && !user.isApproved);
+
   return (
-    <NavigationContainer>
-      {!user ? (
-        // Unauthenticated Users
-        <AuthStack />
-      ) : user.role === 'dealer' && !user.isApproved ? (
-        // Unapproved Dealers Gate
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="PendingApproval" component={PendingApprovalScreen} />
-        </Stack.Navigator>
-      ) : (
-        // Approved Customers, Verified Dealers, & Admins
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-          <Stack.Screen name="Checkout" component={CheckoutScreen} />
-        </Stack.Navigator>
-      )}
-    </NavigationContainer>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationContainer linking={linking} theme={tokens.navTheme}>
+        {isPendingDealer ? (
+          <Stack.Navigator
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: tokens.bg },
+            }}
+          >
+            <Stack.Screen name="PendingApproval" component={PendingApprovalScreen} />
+          </Stack.Navigator>
+        ) : (
+          <Stack.Navigator
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: tokens.bg },
+            }}
+          >
+            <Stack.Screen name="MainTabs" component={MainTabs} />
+            <Stack.Screen name="Checkout" component={CheckoutScreen} />
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
+          </Stack.Navigator>
+        )}
+      </NavigationContainer>
+      <GlobalToastHost />
+    </>
   );
 };
-
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: colors.surface, // pure white #FFFFFF
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    height: 60,
-    paddingBottom: 8,
-    paddingTop: 6,
-    elevation: 8,
-  },
-  tabBarLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  tabBadge: {
-    backgroundColor: colors.secondary, // emerald-500
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-});
 
 export default RootNavigator;

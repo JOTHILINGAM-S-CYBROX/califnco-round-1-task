@@ -1,8 +1,18 @@
 /**
  * OpenStreetMap Nominatim Geocoding Service
- * Debounced forward & reverse address lookup with lat/lng extraction and fair-use user-agent header.
+ * Debounced forward & reverse address lookup with lat/lng extraction and AsyncStorage persistence
+ * for the user's confirmed delivery address. Zero hardcoded/sample addresses.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DeliveryAddress } from '../types';
+
+const SAVED_ADDRESS_KEY = '@califnco_saved_delivery_address_v1';
+
+// Default map viewport coordinates (Chennai) when no address is pinned yet
+export const DEFAULT_MAP_CENTER = {
+  lat: 13.0827,
+  lng: 80.2707,
+};
 
 export interface NominatimResult {
   place_id: number;
@@ -41,34 +51,40 @@ interface NominatimReverseResult {
   };
 }
 
-// Fallback sample addresses for instant offline demonstration
-const fallbackLocations: DeliveryAddress[] = [
-  {
-    text: '142 Anna Salai, Thousand Lights, Chennai, Tamil Nadu 600002',
-    lat: 13.0588,
-    lng: 80.2544,
-  },
-  {
-    text: '88 MG Road, Near Metro Station, Bengaluru, Karnataka 560001',
-    lat: 12.9756,
-    lng: 77.6066,
-  },
-  {
-    text: '24 Connaught Place, Inner Circle, New Delhi 110001',
-    lat: 28.6328,
-    lng: 77.2197,
-  },
-  {
-    text: '502 Bandra Kurla Complex, Bandra East, Mumbai, Maharashtra 400051',
-    lat: 19.0657,
-    lng: 72.8687,
-  },
-  {
-    text: '12 Madurai Main Road, Tenkasi, Tamil Nadu 627811',
-    lat: 8.9594,
-    lng: 77.315,
-  },
-];
+export const getEmptyAddress = (): DeliveryAddress => ({
+  text: '',
+  lat: DEFAULT_MAP_CENTER.lat,
+  lng: DEFAULT_MAP_CENTER.lng,
+});
+
+export const getSavedDeliveryAddress = async (): Promise<DeliveryAddress | null> => {
+  try {
+    const raw = await AsyncStorage.getItem(SAVED_ADDRESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.text === 'string' &&
+      parsed.text.trim().length > 0 &&
+      typeof parsed.lat === 'number' &&
+      typeof parsed.lng === 'number'
+    ) {
+      return parsed as DeliveryAddress;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+};
+
+export const saveDeliveryAddress = async (address: DeliveryAddress): Promise<void> => {
+  if (!address?.text?.trim()) return;
+  try {
+    await AsyncStorage.setItem(SAVED_ADDRESS_KEY, JSON.stringify(address));
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 export const searchOsmAddress = async (query: string): Promise<DeliveryAddress[]> => {
   if (!query || query.trim().length < 2) {
@@ -80,7 +96,7 @@ export const searchOsmAddress = async (query: string): Promise<DeliveryAddress[]
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encoded}&countrycodes=in&limit=5&addressdetails=1`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
 
     const response = await fetch(url, {
       method: 'GET',
@@ -99,7 +115,7 @@ export const searchOsmAddress = async (query: string): Promise<DeliveryAddress[]
 
     const data: NominatimResult[] = await response.json();
 
-    if (data && data.length > 0) {
+    if (Array.isArray(data) && data.length > 0) {
       return data.map((item) => ({
         text: item.display_name,
         lat: parseFloat(item.lat),
@@ -107,11 +123,10 @@ export const searchOsmAddress = async (query: string): Promise<DeliveryAddress[]
       }));
     }
   } catch {
-    // Fall back to local address search when offline or rate-limited
+    // Return empty results on network failure instead of fake sample addresses
   }
 
-  const q = query.toLowerCase();
-  return fallbackLocations.filter((loc) => loc.text.toLowerCase().includes(q));
+  return [];
 };
 
 export const reverseGeocodeOsm = async (
@@ -175,18 +190,17 @@ export const reverseGeocodeOsm = async (
   }
 
   return {
-    text: `Pinned Delivery Location (${safeLat.toFixed(4)}°, ${safeLng.toFixed(4)}°)`,
+    text: `Pinned Location (${safeLat.toFixed(4)}°, ${safeLng.toFixed(4)}°)`,
     lat: safeLat,
     lng: safeLng,
   };
 };
 
-export const getDefaultAddress = (): DeliveryAddress => {
-  return fallbackLocations[0];
-};
-
 export default {
+  DEFAULT_MAP_CENTER,
+  getEmptyAddress,
+  getSavedDeliveryAddress,
+  saveDeliveryAddress,
   searchOsmAddress,
   reverseGeocodeOsm,
-  getDefaultAddress,
 };

@@ -1,6 +1,6 @@
 /**
  * AuthContext for Mobile App - Customer & Wholesale Dealer Authentication
- * Strictly gates unapproved dealers until admin approves.
+ * Supports seamless guest browsing, checkout continuation, and live dealer approval updates.
  * Registers push tokens and dispatches local alerts on live order & approval updates.
  */
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
@@ -31,18 +31,53 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   error: string | null;
-  login: (email: string, pass: string) => Promise<void>;
-  register: (name: string, email: string, phone: string, role: UserRole, pass: string) => Promise<void>;
+  pendingCheckout: boolean;
+  setPendingCheckout: (pending: boolean) => void;
+  login: (email: string, pass: string) => Promise<User>;
+  register: (name: string, email: string, phone: string, role: UserRole, pass: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function buildUserFromSnapshot(
+  uid: string,
+  email: string,
+  displayName: string | null,
+  data?: Record<string, any>
+): User {
+  if (!data) {
+    return {
+      uid,
+      name: displayName || 'Customer',
+      email,
+      phone: '',
+      role: 'customer',
+      isApproved: true,
+    };
+  }
+  const role: UserRole = data.role || 'customer';
+  const isDealer = role === 'dealer';
+  return {
+    uid,
+    name: data.name || displayName || 'Customer',
+    email: email || data.email || '',
+    phone: data.phone || '',
+    role,
+    isApproved: isDealer ? Boolean(data.isApproved) : true,
+    referralCode: data.referralCode,
+    fcmToken: data.fcmToken,
+    createdAt: data.createdAt,
+  };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  // Only true during initial auth hydration so login/register never unmount navigation state
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState<boolean>(false);
   const prevApprovedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
@@ -84,39 +119,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 (snapshot) => {
                   if (snapshot.exists()) {
                     const data = snapshot.data();
-                    const isDealer = data.role === 'dealer';
-                    const nextApproved = isDealer ? Boolean(data.isApproved) : true;
+                    const resolved = buildUserFromSnapshot(
+                      firebaseUser.uid,
+                      firebaseUser.email || '',
+                      firebaseUser.displayName,
+                      data
+                    );
 
                     // Notify dealer immediately when admin approves their account
-                    if (isDealer && prevApprovedRef.current === false && nextApproved === true) {
+                    if (
+                      resolved.role === 'dealer' &&
+                      prevApprovedRef.current === false &&
+                      resolved.isApproved === true
+                    ) {
                       sendLocalNotification(
                         'Wholesale Account Approved!',
                         'Your Califnco dealer account is verified. Wholesale bulk pricing is now unlocked.'
                       );
                     }
-                    prevApprovedRef.current = nextApproved;
-
-                    setUser({
-                      uid: firebaseUser.uid,
-                      name: data.name || 'User',
-                      email: firebaseUser.email || '',
-                      phone: data.phone || '',
-                      role: data.role || 'customer',
-                      isApproved: nextApproved,
-                      referralCode: data.referralCode,
-                      fcmToken: data.fcmToken,
-                      createdAt: data.createdAt,
-                    });
+                    prevApprovedRef.current = resolved.isApproved;
+                    setUser(resolved);
                   } else {
                     prevApprovedRef.current = true;
-                    setUser({
-                      uid: firebaseUser.uid,
-                      name: firebaseUser.displayName || 'Customer',
-                      email: firebaseUser.email || '',
-                      phone: '',
-                      role: 'customer',
-                      isApproved: true,
-                    });
+                    setUser(
+                      buildUserFromSnapshot(
+                        firebaseUser.uid,
+                        firebaseUser.email || '',
+                        firebaseUser.displayName
+                      )
+                    );
                   }
                   setLoading(false);
                 },
@@ -192,16 +223,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const login = async (email: string, pass: string) => {
-    setLoading(true);
+  const login = async (email: string, pass: string): Promise<User> => {
     setError(null);
     try {
-      await signInWithEmailAndPassword(auth, email, pass);
+      const cred = await signInWithEmailAndPassword(auth, email, pass);
+      const fbUser = cred.user;
+      let resolvedUser = buildUserFromSnapshot(
+        fbUser.uid,
+        fbUser.email || email,
+        fbUser.displayName
+      );
+
+      try {
+        const snapshot = await getDoc(doc(db, 'users', fbUser.uid));
+        if (snapshot.exists()) {
+          resolvedUser = buildUserFromSnapshot(
+            fbUser.uid,
+            fbUser.email || email,
+            fbUser.displayName,
+            snapshot.data()
+          );
+        }
+      } catch {
+        // Real-time listener will sync profile once reachable
+      }
+
+      prevApprovedRef.current = resolvedUser.isApproved;
+      setUser(resolvedUser);
+      return resolvedUser;
     } catch (err: any) {
-      setError(err.message || 'Failed to sign in');
+      const code = String(err?.code || '');
+      if (code.includes('network-request-failed')) {
+        setError('Network connection failed. Please check your internet connection.');
+      } else if (code.includes('too-many-requests')) {
+        setError('Too many failed attempts. Please try again later.');
+      } else {
+        setError('Invalid credentials.');
+      }
       throw err;
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -211,8 +270,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     phone: string,
     role: UserRole,
     pass: string
-  ) => {
-    setLoading(true);
+  ): Promise<User> => {
     setError(null);
     try {
       const res = await createUserWithEmailAndPassword(auth, email, pass);
@@ -231,17 +289,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       await setDoc(doc(db, 'users', res.user.uid), newUserData);
+      prevApprovedRef.current = isApproved;
       setUser(newUserData);
+      return newUserData;
     } catch (err: any) {
       setError(err.message || 'Failed to create account');
       throw err;
-    } finally {
-      setLoading(false);
     }
   };
 
   const logout = async () => {
-    setLoading(true);
     try {
       if (auth && typeof signOut === 'function') {
         try {
@@ -251,8 +308,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
     } finally {
+      setPendingCheckout(false);
       setUser(null);
-      setLoading(false);
     }
   };
 
@@ -262,7 +319,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const snapshot = await getDoc(doc(db, 'users', user.uid));
       if (snapshot.exists()) {
         const data = snapshot.data();
-        setUser((prev) => (prev ? { ...prev, isApproved: Boolean(data.isApproved) } : null));
+        const isDealer = (data.role || user.role) === 'dealer';
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                name: data.name || prev.name,
+                phone: data.phone || prev.phone,
+                role: data.role || prev.role,
+                isApproved: isDealer ? Boolean(data.isApproved) : true,
+              }
+            : null
+        );
       }
     } catch (err) {
       console.warn('Refresh user error:', err);
@@ -275,6 +343,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         error,
+        pendingCheckout,
+        setPendingCheckout,
         login,
         register,
         logout,

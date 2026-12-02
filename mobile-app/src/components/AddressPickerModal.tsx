@@ -12,11 +12,14 @@ import {
   FlatList,
   StyleSheet,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { DeliveryAddress } from '../types';
-import { searchOsmAddress, getDefaultAddress } from '../services/osmService';
+import { searchOsmAddress, getEmptyAddress } from '../services/osmService';
+import { useTheme } from '../context/ThemeContext';
 
 interface AddressPickerModalProps {
   visible: boolean;
@@ -32,11 +35,12 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
   onClose,
 }) => {
   const insets = useSafeAreaInsets();
+  const { tokens } = useTheme();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<DeliveryAddress>(
-    initialAddress || getDefaultAddress()
+    initialAddress || getEmptyAddress()
   );
 
   useEffect(() => {
@@ -62,7 +66,10 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
     return () => clearTimeout(timer);
   }, [query]);
 
+  const hasValidSelection = selected.text.trim().length > 0;
+
   const handleConfirm = () => {
+    if (!hasValidSelection) return;
     onSelectAddress(selected);
     onClose();
   };
@@ -74,46 +81,65 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={[styles.overlay, { paddingBottom: Math.max(insets.bottom, 12), paddingTop: Math.max(insets.top, 20) }]}>
-        <View style={styles.modalCard}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={[styles.overlay, { paddingBottom: Math.max(insets.bottom, 12), paddingTop: Math.max(insets.top, 20) }]}
+      >
+        <View style={[styles.modalCard, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.headerTitle}>Select Delivery Location</Text>
-              <Text style={styles.headerSubtitle}>
+              <Text style={[styles.headerTitle, { color: tokens.text }]}>Select Delivery Location</Text>
+              <Text style={[styles.headerSubtitle, { color: tokens.subtext }]}>
                 Search area, landmark, street, or PIN code
               </Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: tokens.cardSubtle }]}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.closeBtnText, { color: tokens.subtext }]}>✕</Text>
             </TouchableOpacity>
           </View>
 
           {/* Search Box */}
-          <View style={styles.searchContainer}>
+          <View
+            style={[
+              styles.searchContainer,
+              { backgroundColor: tokens.inputBg, borderColor: tokens.border },
+            ]}
+          >
             <Text style={styles.searchIcon}>📍</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: tokens.text }]}
               placeholder="Search area, landmark, street, city..."
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={tokens.textMuted}
               value={query}
               onChangeText={setQuery}
               autoFocus
             />
-            {loading && <ActivityIndicator size="small" color={colors.primary} />}
+            {loading && <ActivityIndicator size="small" color={tokens.primary} />}
           </View>
 
           {/* Selected Address Highlight */}
-          <View style={styles.selectedContainer}>
-            <Text style={styles.selectedLabel}>SELECTED LOCATION:</Text>
-            <Text style={styles.selectedText} numberOfLines={2}>
-              {selected.text}
+          <View
+            style={[
+              styles.selectedContainer,
+              { backgroundColor: tokens.infoBg, borderColor: tokens.infoBorder },
+            ]}
+          >
+            <Text style={[styles.selectedLabel, { color: tokens.primary }]}>SELECTED LOCATION:</Text>
+            <Text style={[styles.selectedText, { color: tokens.text }]} numberOfLines={2}>
+              {hasValidSelection ? selected.text : 'Search and tap a location from the list below'}
             </Text>
-            <View style={styles.coordsBadge}>
-              <Text style={styles.coordsText}>
-                🌐 Lat: {selected.lat.toFixed(4)}, Lng: {selected.lng.toFixed(4)}
-              </Text>
-            </View>
+            {hasValidSelection && (
+              <View style={[styles.coordsBadge, { backgroundColor: tokens.card }]}>
+                <Text style={[styles.coordsText, { color: tokens.primary }]}>
+                  🌐 Lat: {selected.lat.toFixed(4)}, Lng: {selected.lng.toFixed(4)}
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* Results List */}
@@ -124,17 +150,18 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
               <TouchableOpacity
                 style={[
                   styles.resultItem,
-                  selected.text === item.text && styles.resultItemActive,
+                  { borderBottomColor: tokens.border },
+                  selected.text === item.text && { backgroundColor: tokens.cardSubtle },
                 ]}
                 onPress={() => setSelected(item)}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
                 <Text style={styles.pinIcon}>📌</Text>
                 <View style={styles.itemTextContainer}>
-                  <Text style={styles.resultText} numberOfLines={2}>
+                  <Text style={[styles.resultText, { color: tokens.text }]} numberOfLines={2}>
                     {item.text}
                   </Text>
-                  <Text style={styles.resultCoords}>
+                  <Text style={[styles.resultCoords, { color: tokens.textMuted }]}>
                     {item.lat.toFixed(4)}, {item.lng.toFixed(4)}
                   </Text>
                 </View>
@@ -142,22 +169,30 @@ export const AddressPickerModal: React.FC<AddressPickerModalProps> = ({
             )}
             ListEmptyComponent={
               !loading && query.length >= 2 ? (
-                <Text style={styles.emptyText}>No matching locations found.</Text>
+                <Text style={[styles.emptyText, { color: tokens.textMuted }]}>
+                  No matching locations found.
+                </Text>
               ) : undefined
             }
             contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
           />
 
           {/* Footer Action */}
           <TouchableOpacity
-            style={styles.confirmButton}
+            style={[
+              styles.confirmButton,
+              { backgroundColor: tokens.primaryBtn },
+              !hasValidSelection && [styles.confirmButtonDisabled, { backgroundColor: tokens.cardSubtle }],
+            ]}
             onPress={handleConfirm}
-            activeOpacity={0.8}
+            disabled={!hasValidSelection}
+            activeOpacity={0.75}
           >
             <Text style={styles.confirmButtonText}>Confirm Delivery Address</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -306,6 +341,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 10,
+  },
+  confirmButtonDisabled: {
+    backgroundColor: '#CBD5E1',
   },
   confirmButtonText: {
     color: '#FFFFFF',

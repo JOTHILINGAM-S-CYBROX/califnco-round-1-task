@@ -1,8 +1,9 @@
 /**
- * RegisterScreen - Customer & Wholesale Dealer Registration
- * Role selector enforces dealer approval gate logic.
+ * RegisterScreen - Cardless Account Creation ("Create Your Account")
+ * Light theme (#F8FAFC / #FFFFFF), #0284C7 sky-blue accents, segmented Customer/Dealer role toggle,
+ * icon-prefixed inputs, password confirmation, Terms checkbox, and instant registration.
  */
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -16,247 +17,528 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { UserRole } from '../types';
+import { ToastBanner, ToastType, showAppToast } from '../components/ToastBanner';
 
 interface RegisterScreenProps {
   navigation: any;
+  route?: any;
 }
 
-export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
+const TAB_ROUTES = new Set(['CatalogTab', 'Cart', 'Orders', 'Service', 'Profile']);
+
+const DISPLAY_FONT = Platform.select({
+  web: 'Montserrat, sans-serif',
+  default: undefined,
+});
+
+export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
-  const { register } = useAuth();
+  const { register, pendingCheckout, setPendingCheckout } = useAuth();
+  const { isDark, tokens } = useTheme();
+  const redirectTo: string | undefined = route?.params?.redirectTo;
+
+  const [role, setRole] = useState<UserRole>('customer');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<UserRole>('customer');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [emailInUse, setEmailInUse] = useState(false);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    type: ToastType;
+    title: string;
+    message: string;
+  }>({
+    visible: false,
+    type: 'error',
+    title: '',
+    message: '',
+  });
+  const submittingRef = useRef(false);
+
+  const isCheckoutRedirect = redirectTo === 'Checkout' || pendingCheckout;
+
+  const showToast = (type: ToastType, title: string, message: string) => {
+    setToast({ visible: true, type, title, message });
+  };
+
+  const dismissToast = () => {
+    setToast((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  };
+
+  const completeRegistrationNavigation = (isUnapprovedDealer: boolean) => {
+    if (isUnapprovedDealer) {
+      return;
+    }
+
+    const target = redirectTo || (pendingCheckout ? 'Checkout' : undefined);
+    setPendingCheckout(false);
+
+    if (target === 'Checkout') {
+      const stateRoutes = navigation.getState?.()?.routes || [];
+      const hasCheckout = stateRoutes.some((r: any) => r.name === 'Checkout');
+      if (hasCheckout && navigation.canGoBack()) {
+        navigation.goBack();
+      } else {
+        navigation.replace('Checkout');
+      }
+      return;
+    }
+
+    if (target && TAB_ROUTES.has(target)) {
+      navigation.navigate('MainTabs', { screen: target });
+      return;
+    }
+
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.replace('MainTabs');
+    }
+  };
 
   const handleRegister = async () => {
-    if (!name || !email || !phone || !password) {
-      setErrorMessage('Please fill in all required fields.');
-      setEmailInUse(false);
+    if (submittingRef.current || loading) return;
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim();
+
+    if (!cleanName || !cleanEmail || !cleanPhone || !password || !confirmPassword) {
+      showToast('error', 'Missing Details', 'Please fill in all required fields.');
       return;
     }
     if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.');
-      setEmailInUse(false);
+      showToast('error', 'Weak Password', 'Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      showToast('error', 'Password Mismatch', 'Passwords do not match. Check again.');
+      return;
+    }
+    if (!agreedTerms) {
+      showToast('error', 'Terms Required', 'Please agree to the Terms & Conditions.');
       return;
     }
 
+    const formattedPhone = cleanPhone.startsWith('+91')
+      ? cleanPhone
+      : `+91 ${cleanPhone}`;
+
+    submittingRef.current = true;
     setLoading(true);
-    setErrorMessage('');
-    setEmailInUse(false);
+    dismissToast();
+
     try {
-      await register(name.trim(), email.trim(), phone.trim(), role, password);
+      const createdUser = await register(
+        cleanName,
+        cleanEmail,
+        formattedPhone,
+        role,
+        password
+      );
+      const isUnapprovedDealer =
+        createdUser.role === 'dealer' && !createdUser.isApproved;
+      showAppToast({
+        type: 'success',
+        title: 'Account Created',
+        message: isUnapprovedDealer
+          ? 'Wholesale dealer application submitted for review.'
+          : 'Welcome to Califnco Water Purifiers!',
+      });
+      completeRegistrationNavigation(isUnapprovedDealer);
     } catch (err: any) {
-      const code = err?.code || '';
+      const code = String(err?.code || '');
       if (code.includes('email-already-in-use')) {
-        setEmailInUse(true);
-        setErrorMessage('This email is already registered. Please sign in instead.');
+        showToast('error', 'Email Registered', 'This email is already registered. Sign in.');
       } else if (code.includes('weak-password')) {
-        setEmailInUse(false);
-        setErrorMessage('Password must be at least 6 characters.');
+        showToast('error', 'Weak Password', 'Password must be at least 6 characters.');
       } else if (code.includes('invalid-email')) {
-        setEmailInUse(false);
-        setErrorMessage('Please enter a valid email address.');
+        showToast('error', 'Invalid Email', 'Please enter a valid email address.');
       } else if (code.includes('network-request-failed')) {
-        setEmailInUse(false);
-        setErrorMessage('Network connection error. Please check your internet connection.');
+        showToast('error', 'Network Offline', 'Check your internet connection and try again.');
       } else {
-        setEmailInUse(false);
-        setErrorMessage(err.message || 'Registration failed. Please try again.');
+        showToast('error', 'Registration Failed', 'Unable to create account right now.');
       }
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
 
   return (
-    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar style="dark" />
+    <View
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 14), backgroundColor: tokens.bg },
+      ]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <ToastBanner
+        visible={toast.visible}
+        type={toast.type}
+        title={toast.title}
+        message={toast.message}
+        onDismiss={dismissToast}
+      />
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 28) },
+          ]}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
-          <View style={styles.brandHeader}>
-            <Text style={styles.brandTitle}>CALIFNCO</Text>
-            <Text style={styles.brandSubtitle}>Create Your Account</Text>
+          {/* Top-Left Back Button */}
+          <View style={styles.topNavRow}>
+            <TouchableOpacity
+              style={[
+                styles.backIconBtn,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+              onPress={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.replace('MainTabs');
+                }
+              }}
+              activeOpacity={0.75}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Back"
+            >
+              <Ionicons name="chevron-back" size={22} color={tokens.text} />
+            </TouchableOpacity>
           </View>
 
-          {/* Registration Card */}
-          <View style={styles.card}>
-            {errorMessage ? (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{errorMessage}</Text>
-                {emailInUse && (
-                  <TouchableOpacity
-                    style={styles.errorActionBtn}
-                    onPress={() => navigation.navigate('Login')}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.errorActionBtnText}>👉 Go to Sign In with this Email</Text>
-                  </TouchableOpacity>
-                )}
+          {/* Centered Brand Emblem & Heading */}
+          <View style={styles.heroHeader}>
+            <View style={styles.emblemRing}>
+              <View style={[styles.emblemCircle, { backgroundColor: tokens.primaryBtn }]}>
+                <Ionicons name="water" size={28} color="#FFFFFF" />
               </View>
-            ) : null}
-
-            {/* Role Selection Segmented Toggle */}
-            <Text style={styles.inputLabel}>I am registering as a:</Text>
-            <View style={styles.roleToggleContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.roleOption,
-                  role === 'customer' && styles.roleOptionActiveCustomer,
-                ]}
-                onPress={() => setRole('customer')}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.roleOptionText,
-                    role === 'customer' && styles.roleOptionTextActive,
-                  ]}
-                >
-                  Retail Customer
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.roleOption,
-                  role === 'dealer' && styles.roleOptionActiveDealer,
-                ]}
-                onPress={() => setRole('dealer')}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.roleOptionText,
-                    role === 'dealer' && styles.roleOptionTextActive,
-                  ]}
-                >
-                  Wholesale Dealer
-                </Text>
-              </TouchableOpacity>
             </View>
+            <Text style={[styles.heading, { color: tokens.text }]}>Create Your Account</Text>
+            <Text style={[styles.subheading, { color: tokens.subtext }]}>
+              Join Califnco for pure water solutions &amp; doorstep service
+            </Text>
+          </View>
 
-            {/* Dealer Notice */}
-            {role === 'dealer' && (
-              <View style={styles.dealerNoticeBox}>
-                <Text style={styles.dealerNoticeTitle}>⚠️ Verification Required</Text>
-                <Text style={styles.dealerNoticeText}>
-                  Wholesale dealer accounts undergo verification by the Califnco operations team before bulk pricing is activated.
-                </Text>
-              </View>
-            )}
-
-            {/* Name */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
-                {role === 'dealer' ? 'Company / Business Name' : 'Full Name'}
+          {isCheckoutRedirect && role === 'customer' && (
+            <View
+              style={[
+                styles.checkoutBanner,
+                { backgroundColor: tokens.infoBg, borderColor: tokens.infoBorder },
+              ]}
+            >
+              <Ionicons name="bag-check-outline" size={16} color={tokens.primary} />
+              <Text style={[styles.checkoutBannerText, { color: tokens.infoText }]}>
+                Create a customer account to complete your checkout immediately.
               </Text>
-              <TextInput
-                style={styles.input}
-                placeholder={role === 'dealer' ? 'AquaTech Solutions' : 'John Doe'}
-                placeholderTextColor={colors.textMuted}
-                value={name}
-                onChangeText={setName}
-              />
             </View>
+          )}
 
-            {/* Email */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email Address</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="dealer@company.com"
-                placeholderTextColor={colors.textMuted}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+          {/* Segmented Role Toggle */}
+          <View
+            style={[
+              styles.roleToggleContainer,
+              { backgroundColor: tokens.cardSubtle, borderColor: tokens.border },
+            ]}
+          >
+            <TouchableOpacity
+              style={[
+                styles.roleOption,
+                role === 'customer' && [styles.roleOptionActive, { backgroundColor: tokens.card }],
+              ]}
+              onPress={() => setRole('customer')}
+              activeOpacity={0.75}
+            >
+              <Text
+                style={[
+                  styles.roleOptionText,
+                  { color: tokens.subtext },
+                  role === 'customer' && { color: tokens.primary },
+                ]}
+              >
+                Retail Customer
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.roleOption,
+                role === 'dealer' && [styles.roleOptionActive, { backgroundColor: tokens.card }],
+              ]}
+              onPress={() => setRole('dealer')}
+              activeOpacity={0.75}
+            >
+              <Text
+                style={[
+                  styles.roleOptionText,
+                  { color: tokens.subtext },
+                  role === 'dealer' && { color: tokens.primary },
+                ]}
+              >
+                Wholesale Dealer
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {role === 'dealer' && (
+            <View
+              style={[
+                styles.dealerNoticeBox,
+                { backgroundColor: tokens.warningBg, borderColor: tokens.warningBorder },
+              ]}
+            >
+              <Ionicons name="information-circle-outline" size={16} color={tokens.warningText} />
+              <Text style={[styles.dealerNoticeText, { color: tokens.warningText }]}>
+                Wholesale dealer accounts undergo verification by the Califnco team before bulk pricing is activated.
+              </Text>
             </View>
+          )}
 
-            {/* Phone */}
+          {/* Cardless Inputs */}
+          <View style={styles.formSection}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Phone Number (for SMS Alerts)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="+91 98765 43210"
-                placeholderTextColor={colors.textMuted}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            {/* Password */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
-              <View style={styles.passwordContainer}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>
+                {role === 'dealer' ? 'Business / Full Name' : 'Full Name'}
+              </Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name={role === 'dealer' ? 'business-outline' : 'person-outline'}
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder={role === 'dealer' ? 'Enter business name' : 'Enter your full name'}
+                  placeholderTextColor={tokens.textMuted}
+                  value={name}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setName(text);
+                  }}
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Email Address</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder="name@example.com"
+                  placeholderTextColor={tokens.textMuted}
+                  value={email}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setEmail(text);
+                  }}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Phone Number (+91)</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="call-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
+                <Text style={[styles.phonePrefix, { color: tokens.text }]}>+91</Text>
+                <TextInput
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder="98765 43210"
+                  placeholderTextColor={tokens.textMuted}
+                  value={phone}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setPhone(text);
+                  }}
+                  keyboardType="phone-pad"
+                />
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Password</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={[styles.inputField, { color: tokens.text }]}
                   placeholder="At least 6 characters"
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={tokens.textMuted}
                   value={password}
-                  onChangeText={setPassword}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setPassword(text);
+                  }}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                 />
                 <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword(!showPassword)}
-                  activeOpacity={0.6}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  activeOpacity={0.75}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.eyeBtn}
                 >
-                  <Text style={[styles.eyeIcon, showPassword && styles.eyeIconActive]}>
-                    {showPassword ? '👁️' : '👁️‍🗨️'}
-                  </Text>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={tokens.subtext}
+                  />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Register Action */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Confirm Password</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder="Re-enter password"
+                  placeholderTextColor={tokens.textMuted}
+                  value={confirmPassword}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setConfirmPassword(text);
+                  }}
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  onPress={() => setShowConfirmPassword((prev) => !prev)}
+                  activeOpacity={0.75}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.eyeBtn}
+                >
+                  <Ionicons
+                    name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={tokens.subtext}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Compact Terms & Conditions Checkbox */}
+            <TouchableOpacity
+              style={styles.termsRow}
+              onPress={() => setAgreedTerms((prev) => !prev)}
+              activeOpacity={0.75}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                  agreedTerms && {
+                    backgroundColor: tokens.primaryBtn,
+                    borderColor: tokens.primaryBtn,
+                  },
+                ]}
+              >
+                {agreedTerms && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+              </View>
+              <Text style={[styles.termsText, { color: tokens.subtext }]}>
+                I agree to the{' '}
+                <Text style={[styles.termsHighlight, { color: tokens.primary }]}>
+                  Terms &amp; Conditions
+                </Text>
+              </Text>
+            </TouchableOpacity>
+
+            {/* Full-Width Primary CTA */}
             <TouchableOpacity
               style={[
                 styles.primaryButton,
-                role === 'dealer' && styles.dealerButton,
+                { backgroundColor: tokens.primaryBtn },
                 loading && styles.buttonDisabled,
               ]}
               onPress={handleRegister}
               disabled={loading}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <Text style={styles.primaryButtonText}>
-                  {role === 'dealer'
-                    ? 'Submit Dealer Application'
-                    : 'Create Customer Account'}
-                </Text>
+                <Text style={styles.primaryButtonText}>Create Account</Text>
               )}
             </TouchableOpacity>
+          </View>
 
-            {/* Return to Login */}
-            <View style={styles.loginRow}>
-              <Text style={styles.loginPrompt}>Already registered? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                <Text style={styles.loginLink}>Sign In</Text>
-              </TouchableOpacity>
-            </View>
+          {/* Bottom Footer */}
+          <View style={styles.footerRow}>
+            <Text style={[styles.footerPrompt, { color: tokens.subtext }]}>
+              Already have an account?{' '}
+            </Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login', { redirectTo })}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.footerLink, { color: tokens.primary }]}>Sign In</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -267,57 +549,146 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) =>
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // slate-50
+    backgroundColor: colors.background, // #F8FAFC
   },
-  container: {
+  flex: {
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
-    paddingTop: 24,
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 6,
   },
-  brandHeader: {
+  topNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  backIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heroHeader: {
     alignItems: 'center',
     marginBottom: 20,
   },
-  brandTitle: {
+  emblemRing: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: colors.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  emblemCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  heading: {
     fontSize: 24,
     fontWeight: '800',
-    color: colors.primary,
-    letterSpacing: 2,
+    fontFamily: DISPLAY_FONT,
+    color: colors.textPrimary,
+    marginBottom: 4,
+    textAlign: 'center',
   },
-  brandSubtitle: {
+  subheading: {
     fontSize: 13,
     color: colors.textSecondary,
-    fontWeight: '500',
-    marginTop: 2,
+    textAlign: 'center',
+    lineHeight: 18,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 22,
+  checkoutBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#E0F2FE',
     borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: 24,
+    borderColor: '#BAE6FD',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  checkoutBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+    lineHeight: 17,
+  },
+  roleToggleContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 3,
+    marginBottom: 14,
+  },
+  roleOption: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  roleOptionActive: {
+    backgroundColor: colors.primary,
+  },
+  roleOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
+    color: colors.textSecondary,
+  },
+  roleOptionTextActive: {
+    color: '#FFFFFF',
+  },
+  dealerNoticeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  dealerNoticeText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#78350F',
+    lineHeight: 16,
   },
   errorContainer: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#FEF2F2',
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: '#FECACA',
   },
   errorText: {
     color: '#B91C1C',
     fontSize: 12,
     fontWeight: '600',
-    lineHeight: 17,
+    lineHeight: 18,
   },
   errorActionBtn: {
     marginTop: 8,
@@ -332,134 +703,117 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  roleToggleContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 10,
-    padding: 3,
-    marginBottom: 16,
-  },
-  roleOption: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  roleOptionActiveCustomer: {
-    backgroundColor: colors.primary, // sky-600
-  },
-  roleOptionActiveDealer: {
-    backgroundColor: colors.secondaryDark, // emerald-600
-  },
-  roleOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  roleOptionTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  dealerNoticeBox: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 16,
-  },
-  dealerNoticeTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#92400E',
-    marginBottom: 4,
-  },
-  dealerNoticeText: {
-    fontSize: 11,
-    color: '#78350F',
-    lineHeight: 16,
+  formSection: {
+    marginBottom: 18,
   },
   inputGroup: {
     marginBottom: 14,
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
     color: colors.textPrimary,
     marginBottom: 6,
   },
-  input: {
-    height: 46,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  passwordContainer: {
-    height: 46,
+  inputWrap: {
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
+    borderColor: colors.border, // #E2E8F0
+    borderRadius: 12,
     paddingHorizontal: 14,
   },
-  passwordInput: {
+  inputIcon: {
+    marginRight: 10,
+  },
+  phonePrefix: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginRight: 8,
+    paddingRight: 8,
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+  },
+  inputField: {
     flex: 1,
     height: '100%',
     fontSize: 14,
     color: colors.textPrimary,
-    padding: 0,
   },
-  eyeButton: {
+  eyeBtn: {
     paddingLeft: 8,
     paddingVertical: 4,
-    justifyContent: 'center',
+  },
+  termsRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  eyeIcon: {
-    fontSize: 18,
-    opacity: 0.5,
-  },
-  eyeIconActive: {
-    opacity: 1,
-  },
-  primaryButton: {
-    height: 48,
-    backgroundColor: colors.primary, // sky-600
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
+    gap: 10,
+    marginTop: 2,
     marginBottom: 16,
   },
-  dealerButton: {
-    backgroundColor: colors.secondary, // emerald-500
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  termsText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  termsHighlight: {
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  primaryButton: {
+    height: 52,
+    backgroundColor: colors.primary, // #0284C7
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 3,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.65,
   },
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
   },
-  loginRow: {
+  footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 'auto',
+    paddingVertical: 10,
   },
-  loginPrompt: {
-    fontSize: 13,
+  footerPrompt: {
+    fontSize: 14,
     color: colors.textSecondary,
   },
-  loginLink: {
-    fontSize: 13,
+  footerLink: {
+    fontSize: 14,
     fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
     color: colors.primary,
   },
 });

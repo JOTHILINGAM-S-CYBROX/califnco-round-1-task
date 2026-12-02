@@ -2,6 +2,7 @@
   "expo": {
     "name": "Califnco Water Purifiers",
     "slug": "califnco-water-purifiers",
+    "scheme": "califnco",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -22,7 +23,13 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      "expo-sharing"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "eb91a89c-5c4d-4baf-913a-5096d53a1044"
+      }
+    }
   }
 }

@@ -14,6 +14,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 export type ModalType = 'success' | 'info' | 'warning' | 'danger' | 'cart';
 
@@ -42,42 +43,44 @@ export const CustomModal: React.FC<CustomModalProps> = ({
   onSecondaryPress,
   onClose,
 }) => {
+  const { tokens } = useTheme();
+
   const getBadgeStyle = () => {
     switch (type) {
       case 'success':
         return {
-          bg: '#ECFDF5',
-          border: '#A7F3D0',
-          color: '#059669',
+          bg: tokens.successBg,
+          border: tokens.successBorder,
+          color: tokens.successText,
           icon: '✓',
         };
       case 'cart':
         return {
-          bg: '#E0F2FE',
-          border: '#BAE6FD',
-          color: '#0284C7',
+          bg: tokens.infoBg,
+          border: tokens.infoBorder,
+          color: tokens.infoText,
           icon: '🛍️',
         };
       case 'warning':
         return {
-          bg: '#FEF3C7',
-          border: '#FDE68A',
-          color: '#D97706',
+          bg: tokens.warningBg,
+          border: tokens.warningBorder,
+          color: tokens.warningText,
           icon: '⚠️',
         };
       case 'danger':
         return {
-          bg: '#FEE2E2',
-          border: '#FECACA',
-          color: '#DC2626',
+          bg: tokens.dangerBg,
+          border: tokens.dangerBorder,
+          color: tokens.dangerText,
           icon: '✕',
         };
       case 'info':
       default:
         return {
-          bg: '#E0F2FE',
-          border: '#BAE6FD',
-          color: '#0284C7',
+          bg: tokens.infoBg,
+          border: tokens.infoBorder,
+          color: tokens.infoText,
           icon: 'ℹ️',
         };
     }
@@ -111,7 +114,12 @@ export const CustomModal: React.FC<CustomModalProps> = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.backdrop}>
           <TouchableWithoutFeedback>
-            <View style={styles.card}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+            >
               {/* Badge Icon */}
               <View
                 style={[
@@ -125,10 +133,10 @@ export const CustomModal: React.FC<CustomModalProps> = ({
               </View>
 
               {/* Title */}
-              <Text style={styles.title}>{title}</Text>
+              <Text style={[styles.title, { color: tokens.text }]}>{title}</Text>
 
               {/* Message */}
-              <Text style={styles.message}>{message}</Text>
+              <Text style={[styles.message, { color: tokens.subtext }]}>{message}</Text>
 
               {/* Action Buttons */}
               <View
@@ -139,17 +147,23 @@ export const CustomModal: React.FC<CustomModalProps> = ({
               >
                 {secondaryText && (
                   <TouchableOpacity
-                    style={styles.secondaryButton}
+                    style={[
+                      styles.secondaryButton,
+                      { backgroundColor: tokens.cardSubtle, borderColor: tokens.border },
+                    ]}
                     onPress={handleSecondary}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.secondaryButtonText}>{secondaryText}</Text>
+                    <Text style={[styles.secondaryButtonText, { color: tokens.subtext }]}>
+                      {secondaryText}
+                    </Text>
                   </TouchableOpacity>
                 )}
 
                 <TouchableOpacity
                   style={[
                     styles.primaryButton,
+                    { backgroundColor: tokens.primaryBtn },
                     type === 'danger' && styles.primaryButtonDanger,
                     type === 'success' && styles.primaryButtonSuccess,
                   ]}

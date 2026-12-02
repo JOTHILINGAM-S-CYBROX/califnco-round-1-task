@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Modal,
   View,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import {
   PaymentOptions,
   confirmCheckoutPayment,
@@ -44,6 +45,7 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
   onCancel,
 }) => {
   const insets = useSafeAreaInsets();
+  const { tokens } = useTheme();
   const [method, setMethod] = useState<PaymentMethodTab>('card');
   const [cardHolder, setCardHolder] = useState(options.customerName || '');
   const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
@@ -52,16 +54,19 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
   const [upiId, setUpiId] = useState('customer@upi');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
     if (visible) {
       setCardHolder(options.customerName || '');
       setFormError('');
       setSubmitting(false);
+      submitLockRef.current = false;
     }
   }, [visible, options.customerName]);
 
   const handleConfirmPayment = async () => {
+    if (submitLockRef.current || submitting) return;
     setFormError('');
 
     if (method === 'card') {
@@ -82,15 +87,18 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
       }
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     try {
       const result = await confirmCheckoutPayment(keyId, options);
       if (result.success && result.paymentId) {
         onSuccess(result.paymentId);
       } else {
+        submitLockRef.current = false;
         onError(result.error || 'Payment could not be completed.');
       }
     } catch (err: any) {
+      submitLockRef.current = false;
       onError(err?.message || 'Unable to process payment right now.');
     } finally {
       setSubmitting(false);
@@ -107,16 +115,25 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
       <KeyboardAvoidingView
         style={[
           styles.container,
-          { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 16) },
+          {
+            backgroundColor: tokens.bg,
+            paddingTop: Math.max(insets.top, 12),
+            paddingBottom: Math.max(insets.bottom, 16),
+          },
         ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: tokens.card, borderBottomColor: tokens.border },
+          ]}
+        >
           <View style={styles.headerLeft}>
             <View style={styles.verifiedBadge}>
               <Text style={styles.verifiedDot}>✓</Text>
             </View>
-            <Text style={styles.headerTitle}>Secure Payment</Text>
+            <Text style={[styles.headerTitle, { color: tokens.text }]}>Secure Payment</Text>
           </View>
           <TouchableOpacity
             onPress={onCancel}
@@ -124,7 +141,7 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
             style={styles.cancelBtn}
             activeOpacity={0.7}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={[styles.cancelText, { color: tokens.subtext }]}>Cancel</Text>
           </TouchableOpacity>
         </View>
 
@@ -133,19 +150,35 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.amountCard}>
+          <View
+            style={[
+              styles.amountCard,
+              { backgroundColor: tokens.card, borderColor: tokens.border },
+            ]}
+          >
             <View style={styles.amountMeta}>
-              <Text style={styles.amountLabel}>Amount Payable</Text>
-              <Text style={styles.orderDesc} numberOfLines={1}>
+              <Text style={[styles.amountLabel, { color: tokens.textMuted }]}>
+                Amount Payable
+              </Text>
+              <Text style={[styles.orderDesc, { color: tokens.text }]} numberOfLines={1}>
                 {options.description || 'Califnco Order'}
               </Text>
             </View>
-            <Text style={styles.amountValue}>{formatINR(options.amount)}</Text>
+            <Text style={[styles.amountValue, { color: tokens.primary }]}>
+              {formatINR(options.amount)}
+            </Text>
           </View>
 
           <View style={styles.tabRow}>
             <TouchableOpacity
-              style={[styles.tabBtn, method === 'card' && styles.tabBtnActive]}
+              style={[
+                styles.tabBtn,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+                method === 'card' && {
+                  backgroundColor: tokens.infoBg,
+                  borderColor: tokens.primary,
+                },
+              ]}
               onPress={() => {
                 setMethod('card');
                 setFormError('');
@@ -153,13 +186,26 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
               disabled={submitting}
               activeOpacity={0.8}
             >
-              <Text style={[styles.tabText, method === 'card' && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: tokens.subtext },
+                  method === 'card' && { color: tokens.primary, fontWeight: '700' },
+                ]}
+              >
                 Credit / Debit Card
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.tabBtn, method === 'upi' && styles.tabBtnActive]}
+              style={[
+                styles.tabBtn,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+                method === 'upi' && {
+                  backgroundColor: tokens.infoBg,
+                  borderColor: tokens.primary,
+                },
+              ]}
               onPress={() => {
                 setMethod('upi');
                 setFormError('');
@@ -167,35 +213,60 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
               disabled={submitting}
               activeOpacity={0.8}
             >
-              <Text style={[styles.tabText, method === 'upi' && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: tokens.subtext },
+                  method === 'upi' && { color: tokens.primary, fontWeight: '700' },
+                ]}
+              >
                 UPI Instant Pay
               </Text>
             </TouchableOpacity>
           </View>
 
           {method === 'card' ? (
-            <View style={styles.formCard}>
+            <View
+              style={[
+                styles.formCard,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+            >
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Cardholder Name</Text>
+                <Text style={[styles.fieldLabel, { color: tokens.text }]}>Cardholder Name</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: tokens.inputBg,
+                      borderColor: tokens.border,
+                      color: tokens.text,
+                    },
+                  ]}
                   value={cardHolder}
                   onChangeText={setCardHolder}
                   placeholder="Full Name"
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={tokens.textMuted}
                   autoCapitalize="words"
                   editable={!submitting}
                 />
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Card Number</Text>
+                <Text style={[styles.fieldLabel, { color: tokens.text }]}>Card Number</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: tokens.inputBg,
+                      borderColor: tokens.border,
+                      color: tokens.text,
+                    },
+                  ]}
                   value={cardNumber}
                   onChangeText={(text) => setCardNumber(formatCardNumber(text))}
                   placeholder="4242 4242 4242 4242"
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={tokens.textMuted}
                   keyboardType="number-pad"
                   maxLength={19}
                   editable={!submitting}
@@ -204,13 +275,20 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
 
               <View style={styles.rowFields}>
                 <View style={[styles.fieldGroup, styles.halfField]}>
-                  <Text style={styles.fieldLabel}>Expiry</Text>
+                  <Text style={[styles.fieldLabel, { color: tokens.text }]}>Expiry</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: tokens.inputBg,
+                        borderColor: tokens.border,
+                        color: tokens.text,
+                      },
+                    ]}
                     value={expiry}
                     onChangeText={(text) => setExpiry(formatExpiry(text))}
                     placeholder="MM/YY"
-                    placeholderTextColor={colors.textMuted}
+                    placeholderTextColor={tokens.textMuted}
                     keyboardType="number-pad"
                     maxLength={5}
                     editable={!submitting}
@@ -218,13 +296,20 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
                 </View>
 
                 <View style={[styles.fieldGroup, styles.halfField]}>
-                  <Text style={styles.fieldLabel}>CVC</Text>
+                  <Text style={[styles.fieldLabel, { color: tokens.text }]}>CVC</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: tokens.inputBg,
+                        borderColor: tokens.border,
+                        color: tokens.text,
+                      },
+                    ]}
                     value={cvc}
                     onChangeText={(text) => setCvc(text.replace(/\D/g, '').slice(0, 4))}
                     placeholder="424"
-                    placeholderTextColor={colors.textMuted}
+                    placeholderTextColor={tokens.textMuted}
                     keyboardType="number-pad"
                     maxLength={4}
                     secureTextEntry
@@ -234,44 +319,72 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
               </View>
             </View>
           ) : (
-            <View style={styles.formCard}>
+            <View
+              style={[
+                styles.formCard,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+            >
               <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>UPI ID</Text>
+                <Text style={[styles.fieldLabel, { color: tokens.text }]}>UPI ID</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: tokens.inputBg,
+                      borderColor: tokens.border,
+                      color: tokens.text,
+                    },
+                  ]}
                   value={upiId}
                   onChangeText={setUpiId}
                   placeholder="name@upi"
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={tokens.textMuted}
                   autoCapitalize="none"
                   autoCorrect={false}
                   editable={!submitting}
                 />
               </View>
-              <Text style={styles.upiHint}>
+              <Text style={[styles.upiHint, { color: tokens.subtext }]}>
                 Instant confirmation for supported UPI handles.
               </Text>
             </View>
           )}
 
           {formError ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorText}>{formError}</Text>
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: tokens.dangerBg, borderColor: tokens.dangerBorder },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: tokens.dangerText }]}>{formError}</Text>
             </View>
           ) : null}
 
-          <Text style={styles.assuranceText}>256-bit encrypted checkout</Text>
+          <Text style={[styles.assuranceText, { color: tokens.textMuted }]}>
+            256-bit encrypted checkout
+          </Text>
         </ScrollView>
 
-        <View style={styles.footer}>
+        <View
+          style={[
+            styles.footer,
+            { backgroundColor: tokens.card, borderTopColor: tokens.border },
+          ]}
+        >
           <TouchableOpacity
-            style={[styles.payButton, submitting && styles.payButtonDisabled]}
+            style={[
+              styles.payButton,
+              { backgroundColor: tokens.primaryBtn },
+              submitting && styles.payButtonDisabled,
+            ]}
             onPress={handleConfirmPayment}
             disabled={submitting}
             activeOpacity={0.85}
           >
             {submitting ? (
-              <ActivityIndicator size="small" color={colors.surface} />
+              <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
               <Text style={styles.payButtonText}>Pay {formatINR(options.amount)}</Text>
             )}

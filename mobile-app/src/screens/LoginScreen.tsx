@@ -1,8 +1,9 @@
 /**
- * LoginScreen - Customer & Wholesale Dealer Authentication
- * Light theme with pure white card on slate-50 canvas.
+ * LoginScreen - Cardless Sign In ("Welcome Back")
+ * Uses floating ToastBanner notifications for non-intrusive error feedback
+ * so form inputs never shift when the keyboard is open.
  */
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,160 +17,308 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { useTheme } from '../context/ThemeContext';
+import { ToastBanner, ToastType } from '../components/ToastBanner';
 
 interface LoginScreenProps {
   navigation: any;
+  route?: any;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
+const TAB_ROUTES = new Set(['CatalogTab', 'Cart', 'Orders', 'Service', 'Profile']);
+
+const DISPLAY_FONT = Platform.select({
+  web: 'Montserrat, sans-serif',
+  default: undefined,
+});
+
+export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
-  const { login } = useAuth();
+  const { login, pendingCheckout, setPendingCheckout } = useAuth();
+  const { isDark, tokens } = useTheme();
+  const redirectTo: string | undefined = route?.params?.redirectTo;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [accountNotFound, setAccountNotFound] = useState(false);
+  const [toast, setToast] = useState<{
+    visible: boolean;
+    type: ToastType;
+    title: string;
+    message: string;
+  }>({
+    visible: false,
+    type: 'error',
+    title: '',
+    message: '',
+  });
+  const submittingRef = useRef(false);
 
-  const handleLogin = async () => {
-    const cleanEmail = email.trim();
-    if (!cleanEmail || !password) {
-      setErrorMessage('Please enter both email and password.');
-      setAccountNotFound(false);
+  const isCheckoutRedirect = redirectTo === 'Checkout' || pendingCheckout;
+
+  const showToast = useCallback((type: ToastType, title: string, message: string) => {
+    setToast({ visible: true, type, title, message });
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    setToast((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  }, []);
+
+  const completeAuthNavigation = (isUnapprovedDealer: boolean) => {
+    if (isUnapprovedDealer) {
       return;
     }
+
+    const target = redirectTo || (pendingCheckout ? 'Checkout' : undefined);
+    setPendingCheckout(false);
+
+    if (target === 'Checkout') {
+      const stateRoutes = navigation.getState?.()?.routes || [];
+      const hasCheckout = stateRoutes.some((r: any) => r.name === 'Checkout');
+      if (hasCheckout && navigation.canGoBack()) {
+        navigation.goBack();
+      } else {
+        navigation.replace('Checkout');
+      }
+      return;
+    }
+
+    if (target && TAB_ROUTES.has(target)) {
+      navigation.navigate('MainTabs', { screen: target });
+      return;
+    }
+
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.replace('MainTabs');
+    }
+  };
+
+  const handleLogin = async () => {
+    if (submittingRef.current || loading) return;
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      showToast('error', 'Missing Details', 'Enter both email address and password.');
+      return;
+    }
+
+    submittingRef.current = true;
     setLoading(true);
-    setErrorMessage('');
-    setAccountNotFound(false);
+    dismissToast();
 
     try {
-      await login(cleanEmail, password);
+      const loggedInUser = await login(cleanEmail, password);
+      const isUnapprovedDealer =
+        loggedInUser.role === 'dealer' && !loggedInUser.isApproved;
+      completeAuthNavigation(isUnapprovedDealer);
     } catch (err: any) {
-      const code = err?.code || '';
+      const code = String(err?.code || '');
       if (code.includes('network-request-failed')) {
-        setErrorMessage('📡 Network connection failed. Please check your internet connection.');
-        return;
-      }
-      if (code.includes('invalid-email')) {
-        setErrorMessage('✉️ Please enter a valid email address.');
+        showToast(
+          'error',
+          'Network Offline',
+          'Check your internet connection and try again.'
+        );
         return;
       }
       if (code.includes('too-many-requests')) {
-        setErrorMessage('⏳ Too many failed attempts. Please wait a few minutes before trying again.');
+        showToast(
+          'error',
+          'Too Many Attempts',
+          'Too many failed attempts. Please try again later.'
+        );
         return;
       }
-
-      // Diagnose: check if this email exists in Firestore
-      try {
-        const q = query(collection(db, 'users'), where('email', '==', cleanEmail));
-        const snap = await getDocs(q);
-        if (snap.empty) {
-          setAccountNotFound(true);
-          setErrorMessage(`No account exists for "${cleanEmail}". Your previous sign-up did not finish.`);
-        } else {
-          setAccountNotFound(false);
-          setErrorMessage('Account found, but the password entered was incorrect. Please check your password or use the eye icon 👁️.');
-        }
-      } catch (checkErr) {
-        setErrorMessage('Incorrect email or password. If you haven\'t signed up yet, please create an account.');
+      if (
+        code.includes('wrong-password') ||
+        code.includes('user-not-found') ||
+        code.includes('invalid-credential') ||
+        code.includes('invalid-email')
+      ) {
+        showToast('error', 'Authentication Failed', 'Invalid credentials.');
+        return;
       }
+      showToast('error', 'Authentication Failed', 'Invalid credentials.');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
 
+  const handleBack = () => {
+    setPendingCheckout(false);
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.replace('MainTabs');
+    }
+  };
+
   return (
-    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar style="dark" />
+    <View
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 14), backgroundColor: tokens.bg },
+      ]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+
+      <ToastBanner
+        visible={toast.visible}
+        type={toast.type}
+        title={toast.title}
+        message={toast.message}
+        onDismiss={dismissToast}
+      />
+
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 24) }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 28) },
+          ]}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {/* Brand Header */}
-          <View style={styles.brandHeader}>
-            <View style={styles.logoBadge}>
-              <Text style={styles.logoDroplet}>💧</Text>
-            </View>
-            <Text style={styles.brandTitle}>CALIFNCO</Text>
-            <Text style={styles.brandSubtitle}>Water Purifiers & Spares Portal</Text>
+          {/* Top-Left Back Button */}
+          <View style={styles.topNavRow}>
+            <TouchableOpacity
+              style={[
+                styles.backIconBtn,
+                { backgroundColor: tokens.card, borderColor: tokens.border },
+              ]}
+              onPress={handleBack}
+              activeOpacity={0.75}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Back to browsing"
+            >
+              <Ionicons name="chevron-back" size={22} color={tokens.text} />
+            </TouchableOpacity>
           </View>
 
-          {/* Login Card */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Sign In</Text>
-            <Text style={styles.cardDescription}>
-              Access retail purchases or manage your wholesale dealership
-            </Text>
-
-            {errorMessage ? (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{errorMessage}</Text>
-                {accountNotFound && (
-                  <TouchableOpacity
-                    style={styles.errorActionBtn}
-                    onPress={() => navigation.navigate('Register')}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.errorActionBtnText}>👉 Tap Here to Create Account Now</Text>
-                  </TouchableOpacity>
-                )}
+          {/* Centered Brand Emblem & Heading */}
+          <View style={styles.heroHeader}>
+            <View style={styles.emblemRing}>
+              <View style={[styles.emblemCircle, { backgroundColor: tokens.primaryBtn }]}>
+                <Ionicons name="water" size={32} color="#FFFFFF" />
               </View>
-            ) : null}
+            </View>
+            <Text style={[styles.brandTag, { color: tokens.primary }]}>CALIFNCO</Text>
+            <Text style={[styles.heading, { color: tokens.text }]}>Welcome Back</Text>
+            <Text style={[styles.subheading, { color: tokens.subtext }]}>
+              Sign in to manage orders, service visits &amp; checkout
+            </Text>
+          </View>
 
-            {/* Email Field */}
+          {isCheckoutRedirect && (
+            <View
+              style={[
+                styles.checkoutBanner,
+                { backgroundColor: tokens.infoBg, borderColor: tokens.infoBorder },
+              ]}
+            >
+              <Ionicons name="bag-check-outline" size={16} color={tokens.primary} />
+              <Text style={[styles.checkoutBannerText, { color: tokens.infoText }]}>
+                Sign in to continue to Checkout. Your cart items are saved.
+              </Text>
+            </View>
+          )}
+
+          {/* Cardless Inputs */}
+          <View style={styles.formSection}>
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email Address</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="name@example.com"
-                placeholderTextColor={colors.textMuted}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Email Address</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
+                <TextInput
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder="name@example.com"
+                  placeholderTextColor={tokens.textMuted}
+                  value={email}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setEmail(text);
+                  }}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                />
+              </View>
             </View>
 
-            {/* Password Field */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
-              <View style={styles.passwordContainer}>
+              <Text style={[styles.inputLabel, { color: tokens.text }]}>Password</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={18}
+                  color={tokens.textMuted}
+                  style={styles.inputIcon}
+                />
                 <TextInput
-                  style={styles.passwordInput}
-                  placeholder="••••••••"
-                  placeholderTextColor={colors.textMuted}
+                  style={[styles.inputField, { color: tokens.text }]}
+                  placeholder="Enter your password"
+                  placeholderTextColor={tokens.textMuted}
                   value={password}
-                  onChangeText={setPassword}
+                  onChangeText={(text) => {
+                    dismissToast();
+                    setPassword(text);
+                  }}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  returnKeyType="done"
+                  onSubmitEditing={handleLogin}
                 />
                 <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword(!showPassword)}
-                  activeOpacity={0.6}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  activeOpacity={0.75}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.eyeBtn}
                 >
-                  <Text style={[styles.eyeIcon, showPassword && styles.eyeIconActive]}>
-                    {showPassword ? '👁️' : '👁️‍🗨️'}
-                  </Text>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={tokens.subtext}
+                  />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Sign In Button */}
+            {/* Primary Sign In CTA */}
             <TouchableOpacity
-              style={[styles.primaryButton, loading && styles.buttonDisabled]}
+              style={[
+                styles.primaryButton,
+                { backgroundColor: tokens.primaryBtn },
+                loading && styles.buttonDisabled,
+              ]}
               onPress={handleLogin}
               disabled={loading}
-              activeOpacity={0.8}
+              activeOpacity={0.75}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -177,14 +326,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                 <Text style={styles.primaryButtonText}>Sign In</Text>
               )}
             </TouchableOpacity>
+          </View>
 
-            {/* Register Link */}
-            <View style={styles.registerRow}>
-              <Text style={styles.registerPrompt}>Don't have an account? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                <Text style={styles.registerLink}>Create Account</Text>
-              </TouchableOpacity>
-            </View>
+          {/* Clean Bottom Footer */}
+          <View style={styles.footerRow}>
+            <Text style={[styles.footerPrompt, { color: tokens.subtext }]}>
+              Don't have an account?{' '}
+            </Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Register', { redirectTo })}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.footerLink, { color: tokens.primary }]}>Sign Up</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -195,173 +349,173 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background, // slate-50 #F8FAFC
+    backgroundColor: colors.background, // #F8FAFC
   },
-  container: {
+  flex: {
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
-    paddingTop: 36,
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 6,
   },
-  brandHeader: {
+  topNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  backIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heroHeader: {
     alignItems: 'center',
     marginBottom: 28,
   },
-  logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  emblemRing: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
     backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  logoDroplet: {
-    fontSize: 28,
+  emblemCircle: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  brandTitle: {
+  brandTag: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontFamily: DISPLAY_FONT,
+    color: colors.primary,
+    letterSpacing: 3,
+    marginBottom: 6,
+  },
+  heading: {
     fontSize: 26,
     fontWeight: '800',
-    color: colors.primary, // sky-600 #0284C7
-    letterSpacing: 2,
-  },
-  brandSubtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '500',
-    marginTop: 3,
-  },
-  card: {
-    backgroundColor: colors.surface, // pure white #FFFFFF
-    borderRadius: 18,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: 24,
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
     color: colors.textPrimary,
-    marginBottom: 4,
+    marginBottom: 6,
+    textAlign: 'center',
   },
-  cardDescription: {
+  subheading: {
     fontSize: 13,
     color: colors.textSecondary,
-    marginBottom: 18,
-    lineHeight: 18,
+    textAlign: 'center',
+    lineHeight: 19,
+    maxWidth: 280,
   },
-  errorContainer: {
-    backgroundColor: '#FEE2E2',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 14,
+  checkoutBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#E0F2FE',
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: '#BAE6FD',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 18,
   },
-  errorText: {
-    color: '#B91C1C',
+  checkoutBannerText: {
+    flex: 1,
     fontSize: 12,
     fontWeight: '600',
+    color: colors.primary,
     lineHeight: 17,
   },
-  errorActionBtn: {
-    marginTop: 8,
-    backgroundColor: colors.primary,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  errorActionBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+  formSection: {
+    marginBottom: 24,
   },
   inputGroup: {
     marginBottom: 16,
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
     color: colors.textPrimary,
-    marginBottom: 6,
+    marginBottom: 7,
   },
-  input: {
-    height: 48,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  passwordContainer: {
-    height: 48,
+  inputWrap: {
+    height: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
+    borderColor: colors.border, // #E2E8F0
+    borderRadius: 12,
     paddingHorizontal: 14,
   },
-  passwordInput: {
+  inputIcon: {
+    marginRight: 10,
+  },
+  inputField: {
     flex: 1,
     height: '100%',
     fontSize: 14,
     color: colors.textPrimary,
-    padding: 0,
   },
-  eyeButton: {
+  eyeBtn: {
     paddingLeft: 8,
     paddingVertical: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  eyeIcon: {
-    fontSize: 18,
-    opacity: 0.5,
-  },
-  eyeIconActive: {
-    opacity: 1,
   },
   primaryButton: {
-    height: 48,
-    backgroundColor: colors.primary, // sky-600 #0284C7
-    borderRadius: 10,
+    height: 52,
+    backgroundColor: colors.primary, // #0284C7
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 16,
+    marginTop: 10,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 3,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.65,
   },
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
   },
-  registerRow: {
+  footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 'auto',
+    paddingVertical: 12,
   },
-  registerPrompt: {
-    fontSize: 13,
+  footerPrompt: {
+    fontSize: 14,
     color: colors.textSecondary,
   },
-  registerLink: {
-    fontSize: 13,
+  footerLink: {
+    fontSize: 14,
     fontWeight: '700',
+    fontFamily: DISPLAY_FONT,
     color: colors.primary,
   },
 });

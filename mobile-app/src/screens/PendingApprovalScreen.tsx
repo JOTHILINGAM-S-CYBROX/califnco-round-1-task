@@ -14,10 +14,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export const PendingApprovalScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { user, refreshUser, logout } = useAuth();
+  const { isDark, tokens } = useTheme();
   const [checking, setChecking] = useState(false);
 
   const handleRefresh = async () => {
@@ -27,50 +29,96 @@ export const PendingApprovalScreen: React.FC = () => {
   };
 
   return (
-    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }]}>
-      <StatusBar style="dark" />
+    <View
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: tokens.bg,
+          paddingTop: Math.max(insets.top, 16),
+          paddingBottom: Math.max(insets.bottom, 16),
+        },
+      ]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <View style={styles.container}>
         {/* Brand Header */}
         <View style={styles.header}>
-          <Text style={styles.brandTitle}>CALIFNCO</Text>
-          <Text style={styles.brandSubtitle}>Water Purification Systems</Text>
+          <Text style={[styles.brandTitle, { color: tokens.primary }]}>CALIFNCO</Text>
+          <Text style={[styles.brandSubtitle, { color: tokens.subtext }]}>
+            Water Purification Systems
+          </Text>
         </View>
 
         {/* Status Card */}
-        <View style={styles.card}>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: tokens.card, borderColor: tokens.border },
+          ]}
+        >
           {/* Status Icon Badge */}
           <View style={styles.iconContainer}>
-            <View style={styles.badgePulse}>
+            <View
+              style={[
+                styles.badgePulse,
+                { backgroundColor: tokens.warningBg, borderColor: tokens.warningText },
+              ]}
+            >
               <Text style={styles.clockIcon}>⏳</Text>
             </View>
           </View>
 
           <View style={styles.badgeRow}>
-            <View style={styles.roleTag}>
-              <Text style={styles.roleTagText}>WHOLESALE DEALER</Text>
+            <View style={[styles.roleTag, { backgroundColor: tokens.infoBg }]}>
+              <Text style={[styles.roleTagText, { color: tokens.infoText }]}>
+                WHOLESALE DEALER
+              </Text>
             </View>
-            <View style={styles.pendingTag}>
-              <Text style={styles.pendingTagText}>PENDING APPROVAL</Text>
+            <View style={[styles.pendingTag, { backgroundColor: tokens.warningBg }]}>
+              <Text style={[styles.pendingTagText, { color: tokens.warningText }]}>
+                PENDING APPROVAL
+              </Text>
             </View>
           </View>
 
-          <Text style={styles.title}>Account Under Review</Text>
+          <Text style={[styles.title, { color: tokens.text }]}>Account Under Review</Text>
 
-          <Text style={styles.description}>
-            Welcome, <Text style={styles.highlightText}>{user?.name || 'Dealer'}</Text>! Your wholesale dealer application has been received and is being verified by the Califnco operations team.
+          <Text style={[styles.description, { color: tokens.subtext }]}>
+            Welcome,{' '}
+            <Text style={[styles.highlightText, { color: tokens.text }]}>
+              {user?.name || 'Dealer'}
+            </Text>
+            ! Your wholesale dealer application has been received and is being verified by the Califnco operations team.
           </Text>
 
-          <View style={styles.infoBox}>
-            <Text style={styles.infoTitle}>What unlocks once approved?</Text>
-            <Text style={styles.infoItem}>• B2B wholesale prices on 55+ RO purifiers & spares</Text>
-            <Text style={styles.infoItem}>• Bulk ordering with tiered wholesale quantity discounts</Text>
-            <Text style={styles.infoItem}>• Instant online checkout &amp; priority order dispatch</Text>
+          <View
+            style={[
+              styles.infoBox,
+              { backgroundColor: tokens.bg, borderColor: tokens.border },
+            ]}
+          >
+            <Text style={[styles.infoTitle, { color: tokens.text }]}>
+              What unlocks once approved?
+            </Text>
+            <Text style={[styles.infoItem, { color: tokens.subtext }]}>
+              • B2B wholesale prices on 55+ RO purifiers &amp; spares
+            </Text>
+            <Text style={[styles.infoItem, { color: tokens.subtext }]}>
+              • Bulk ordering with tiered wholesale quantity discounts
+            </Text>
+            <Text style={[styles.infoItem, { color: tokens.subtext }]}>
+              • Instant online checkout &amp; priority order dispatch
+            </Text>
           </View>
 
           {/* Action Buttons */}
           <TouchableOpacity
-            style={[styles.primaryButton, checking && styles.buttonDisabled]}
+            style={[
+              styles.primaryButton,
+              { backgroundColor: tokens.primaryBtn },
+              checking && styles.buttonDisabled,
+            ]}
             onPress={handleRefresh}
             disabled={checking}
             activeOpacity={0.8}
@@ -83,20 +131,23 @@ export const PendingApprovalScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.secondaryButton}
+            style={[
+              styles.secondaryButton,
+              { backgroundColor: tokens.cardSubtle, borderColor: tokens.border },
+            ]}
             onPress={logout}
             activeOpacity={0.7}
           >
-            <Text style={styles.secondaryButtonText}>Sign Out</Text>
+            <Text style={[styles.secondaryButtonText, { color: tokens.subtext }]}>Sign Out</Text>
           </TouchableOpacity>
         </View>
 
         {/* Footer info */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>
+          <Text style={[styles.footerText, { color: tokens.textMuted }]}>
             Registered Email: {user?.email || 'N/A'}
           </Text>
-          <Text style={styles.footerHelp}>
+          <Text style={[styles.footerHelp, { color: tokens.textMuted }]}>
             Need immediate verification? Contact Califnco Admin support.
           </Text>
         </View>

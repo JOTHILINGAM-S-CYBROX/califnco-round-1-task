@@ -19,6 +19,7 @@ import { db } from '../services/firebase';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useModal } from '../context/ModalContext';
+import { useTheme } from '../context/ThemeContext';
 import { CartItem } from '../types';
 
 interface CartScreenProps {
@@ -27,8 +28,9 @@ interface CartScreenProps {
 
 export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, setPendingCheckout } = useAuth();
   const { showConfirm, showWarning } = useModal();
+  const { isDark, tokens } = useTheme();
   const {
     items,
     totalAmount,
@@ -80,38 +82,56 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
     const atMaxStock = !isOutOfStock && quantity >= availableStock;
 
     return (
-      <View style={styles.cartCard}>
+      <View style={[styles.cartCard, { backgroundColor: tokens.card, borderColor: tokens.border }]}>
         {/* Top Product Row */}
         <View style={styles.itemHeader}>
-          <Image source={{ uri: product.imageUrl }} style={styles.thumbnail} />
-          
+          <Image
+            source={{ uri: product.imageUrl }}
+            style={[styles.thumbnail, { backgroundColor: tokens.cardSubtle }]}
+          />
+
           <View style={styles.itemInfo}>
             <View style={styles.categoryRow}>
-              <Text style={styles.categoryBadge}>{product.category}</Text>
+              <Text
+                style={[
+                  styles.categoryBadge,
+                  { color: tokens.primary, backgroundColor: tokens.infoBg },
+                ]}
+              >
+                {product.category}
+              </Text>
               {isBulkPricingApplied && (
-                <View style={styles.wholesalePill}>
-                  <Text style={styles.wholesalePillText}>WHOLESALE RATE</Text>
+                <View style={[styles.wholesalePill, { backgroundColor: tokens.successBg }]}>
+                  <Text style={[styles.wholesalePillText, { color: tokens.successText }]}>
+                    WHOLESALE RATE
+                  </Text>
                 </View>
               )}
               {isOutOfStock ? (
-                <View style={styles.outOfStockPill}>
-                  <Text style={styles.outOfStockPillText}>Out of Stock</Text>
+                <View style={[styles.outOfStockPill, { backgroundColor: tokens.dangerBg }]}>
+                  <Text style={[styles.outOfStockPillText, { color: tokens.dangerText }]}>
+                    Out of Stock
+                  </Text>
                 </View>
               ) : exceedsStock ? (
-                <View style={styles.lowStockPill}>
-                  <Text style={styles.lowStockPillText}>Only {availableStock} left</Text>
+                <View style={[styles.lowStockPill, { backgroundColor: tokens.warningBg }]}>
+                  <Text style={[styles.lowStockPillText, { color: tokens.warningText }]}>
+                    Only {availableStock} left
+                  </Text>
                 </View>
               ) : null}
             </View>
 
-            <Text style={styles.itemTitle} numberOfLines={2}>
+            <Text style={[styles.itemTitle, { color: tokens.text }]} numberOfLines={2}>
               {product.name}
             </Text>
 
             <View style={styles.priceRow}>
-              <Text style={styles.unitPriceText}>{formatINR(unitPrice)} / unit</Text>
+              <Text style={[styles.unitPriceText, { color: tokens.text }]}>
+                {formatINR(unitPrice)} / unit
+              </Text>
               {isBulkPricingApplied && (
-                <Text style={styles.strikethroughText}>
+                <Text style={[styles.strikethroughText, { color: tokens.textMuted }]}>
                   {formatINR(product.retailPrice)}
                 </Text>
               )}
@@ -124,17 +144,17 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
           <View
             style={[
               styles.dealerThresholdBanner,
-              isBulkPricingApplied
-                ? styles.thresholdUnlocked
-                : styles.thresholdLocked,
+              {
+                backgroundColor: isBulkPricingApplied ? tokens.successBg : tokens.warningBg,
+              },
             ]}
           >
             {isBulkPricingApplied ? (
-              <Text style={styles.thresholdUnlockedText}>
+              <Text style={[styles.thresholdUnlockedText, { color: tokens.successText }]}>
                 ✓ Wholesale Volume Unlocked (Min: {product.minBulkQty} units)
               </Text>
             ) : (
-              <Text style={styles.thresholdLockedText}>
+              <Text style={[styles.thresholdLockedText, { color: tokens.warningText }]}>
                 💡 Add {neededForWholesale} more unit{neededForWholesale > 1 ? 's' : ''} to unlock wholesale price of {formatINR(product.wholesalePrice)}!
               </Text>
             )}
@@ -142,23 +162,28 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
         )}
 
         {/* Quantity Controls & Line Item Total */}
-        <View style={styles.itemFooter}>
+        <View style={[styles.itemFooter, { borderTopColor: tokens.border }]}>
           <TouchableOpacity
             onPress={() => removeFromCart(product.id)}
             style={styles.deleteBtn}
           >
-            <Text style={styles.deleteBtnText}>Remove</Text>
+            <Text style={[styles.deleteBtnText, { color: tokens.dangerText }]}>Remove</Text>
           </TouchableOpacity>
 
-          <View style={styles.stepperContainer}>
+          <View
+            style={[
+              styles.stepperContainer,
+              { backgroundColor: tokens.bg, borderColor: tokens.border },
+            ]}
+          >
             <TouchableOpacity
               style={styles.stepperBtn}
               onPress={() => updateQuantity(product.id, quantity - 1)}
             >
-              <Text style={styles.stepperBtnText}>−</Text>
+              <Text style={[styles.stepperBtnText, { color: tokens.text }]}>−</Text>
             </TouchableOpacity>
 
-            <Text style={styles.quantityText}>{quantity}</Text>
+            <Text style={[styles.quantityText, { color: tokens.text }]}>{quantity}</Text>
 
             <TouchableOpacity
               style={[
@@ -182,7 +207,8 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
               <Text
                 style={[
                   styles.stepperBtnText,
-                  (isOutOfStock || atMaxStock) && styles.stepperBtnTextDisabled,
+                  { color: tokens.text },
+                  (isOutOfStock || atMaxStock) && { color: tokens.textMuted },
                 ]}
               >
                 +
@@ -190,21 +216,33 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.itemTotalText}>{formatINR(totalPrice)}</Text>
+          <Text style={[styles.itemTotalText, { color: tokens.text }]}>
+            {formatINR(totalPrice)}
+          </Text>
         </View>
       </View>
     );
   };
 
   return (
-    <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 16) }]}>
-      <StatusBar style="dark" />
+    <View
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 16), backgroundColor: tokens.bg },
+      ]}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Screen Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: tokens.card, borderBottomColor: tokens.border },
+        ]}
+      >
         <View>
-          <Text style={styles.headerTitle}>Shopping Cart</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={[styles.headerTitle, { color: tokens.text }]}>Shopping Cart</Text>
+          <Text style={[styles.headerSubtitle, { color: tokens.subtext }]}>
             {totalItems} item{totalItems === 1 ? '' : 's'} in your order
           </Text>
         </View>
@@ -220,25 +258,26 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
                 true
               )
             }
-            style={styles.clearBtn}
+            style={[styles.clearBtn, { backgroundColor: tokens.dangerBg }]}
           >
-            <Text style={styles.clearBtnText}>Clear</Text>
+            <Text style={[styles.clearBtnText, { color: tokens.dangerText }]}>Clear</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {items.length === 0 ? (
-        <View style={styles.emptyContainer}>
+        <View style={[styles.emptyContainer, { backgroundColor: tokens.bg }]}>
           <Text style={styles.emptyIcon}>🛍️</Text>
-          <Text style={styles.emptyTitle}>Your cart is empty</Text>
-          <Text style={styles.emptyDescription}>
-            Explore our 55+ water purifiers, pumps, dispensers, and replacement filter spares.
+          <Text style={[styles.emptyTitle, { color: tokens.text }]}>Your cart is empty</Text>
+          <Text style={[styles.emptyDescription, { color: tokens.subtext }]}>
+            Explore our water purifiers, pumps, dispensers, and replacement filter spares.
           </Text>
           <TouchableOpacity
-            style={styles.exploreBtn}
-            onPress={() => navigation.navigate('CatalogList')}
+            style={[styles.exploreBtn, { backgroundColor: tokens.primaryBtn }]}
+            onPress={() => navigation.navigate('CatalogTab', { screen: 'CatalogList' })}
+            activeOpacity={0.75}
           >
-            <Text style={styles.exploreBtnText}>Browse 55+ Catalog</Text>
+            <Text style={styles.exploreBtnText}>Browse Catalog</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -248,43 +287,70 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
             keyExtractor={(i) => i.product.id}
             renderItem={renderCartItem}
             contentContainerStyle={styles.listContent}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
+            removeClippedSubviews={true}
           />
 
           {/* Bottom Order Summary & Checkout Trigger */}
-          <View style={styles.summaryCard}>
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: tokens.card, borderTopColor: tokens.border },
+            ]}
+          >
             {totalSavings > 0 && (
-              <View style={styles.savingsBanner}>
-                <Text style={styles.savingsBannerText}>
+              <View style={[styles.savingsBanner, { backgroundColor: tokens.successBg }]}>
+                <Text style={[styles.savingsBannerText, { color: tokens.successText }]}>
                   🎉 You are saving {formatINR(totalSavings)} on wholesale bulk rates!
                 </Text>
               </View>
             )}
 
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>{formatINR(totalAmount)}</Text>
+              <Text style={[styles.summaryLabel, { color: tokens.subtext }]}>Subtotal</Text>
+              <Text style={[styles.summaryValue, { color: tokens.text }]}>
+                {formatINR(totalAmount)}
+              </Text>
             </View>
 
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Shipping & Delivery</Text>
-              <Text style={styles.freeShippingText}>FREE</Text>
+              <Text style={[styles.summaryLabel, { color: tokens.subtext }]}>
+                Shipping &amp; Delivery
+              </Text>
+              <Text style={[styles.freeShippingText, { color: tokens.badgeGreen }]}>FREE</Text>
             </View>
 
-            <View style={[styles.summaryRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>Total Payable</Text>
-              <Text style={styles.totalValue}>{formatINR(totalAmount)}</Text>
+            <View style={[styles.summaryRow, styles.totalRow, { borderTopColor: tokens.border }]}>
+              <Text style={[styles.totalLabel, { color: tokens.text }]}>Total Payable</Text>
+              <Text style={[styles.totalValue, { color: tokens.primary }]}>
+                {formatINR(totalAmount)}
+              </Text>
             </View>
 
             {hasStockIssue && (
-              <View style={styles.stockIssueBanner}>
-                <Text style={styles.stockIssueText}>
+              <View
+                style={[
+                  styles.stockIssueBanner,
+                  { backgroundColor: tokens.dangerBg, borderColor: tokens.dangerBorder },
+                ]}
+              >
+                <Text style={[styles.stockIssueText, { color: tokens.dangerText }]}>
                   Remove out-of-stock items or reduce quantities to available stock to checkout.
                 </Text>
               </View>
             )}
 
             <TouchableOpacity
-              style={[styles.checkoutBtn, hasStockIssue && styles.checkoutBtnDisabled]}
+              style={[
+                styles.checkoutBtn,
+                { backgroundColor: tokens.primaryBtn },
+                hasStockIssue && [
+                  styles.checkoutBtnDisabled,
+                  { backgroundColor: tokens.cardSubtle },
+                ],
+              ]}
               onPress={() => {
                 if (hasStockIssue) {
                   showWarning(
@@ -293,10 +359,15 @@ export const CartScreen: React.FC<CartScreenProps> = ({ navigation }) => {
                   );
                   return;
                 }
+                if (!user) {
+                  setPendingCheckout(true);
+                  navigation.navigate('Login', { redirectTo: 'Checkout' });
+                  return;
+                }
                 navigation.navigate('Checkout');
               }}
               disabled={hasStockIssue}
-              activeOpacity={0.85}
+              activeOpacity={0.75}
             >
               <Text style={styles.checkoutBtnText}>
                 {hasStockIssue ? 'Resolve Stock Limits' : 'Proceed to Checkout'}

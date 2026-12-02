@@ -31,6 +31,7 @@ export interface Product {
   description: string;
   specifications?: Record<string, string>;
   rating?: number;
+  reviewCount?: number;
 }
 
 export interface CartItem {
@@ -70,15 +71,41 @@ export interface Order {
   createdAt: string | any;
 }
 
-export type ServiceStatus = 'Submitted' | 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled';
+export type ServiceStatus =
+  | 'Open'
+  | 'In Progress'
+  | 'Resolved'
+  | 'Submitted'
+  | 'Scheduled'
+  | 'Completed'
+  | 'Cancelled';
+
+export type ServiceIssueType =
+  | 'Filter / RO Membrane Change'
+  | 'Installation / Uninstallation'
+  | 'No Water / Booster Pump Issue'
+  | 'Water Leakage'
+  | 'TDS & Taste Check'
+  | 'Annual Maintenance (AMC)'
+  | 'Filter Replacement'
+  | 'Low Water Flow'
+  | 'Taste / Odor'
+  | 'Machine Not Starting'
+  | 'Annual Maintenance';
+
+export type PurchaseSource = 'app_order' | 'offline';
 
 export interface ServiceRequest {
   id?: string;
   userId: string;
   userName: string;
   phone: string;
+  address?: string;
+  purchaseSource?: PurchaseSource;
+  orderId?: string;
+  productId?: string;
   productName: string;
-  issueType: 'Filter Replacement' | 'Water Leakage' | 'Low Water Flow' | 'Taste / Odor' | 'Machine Not Starting' | 'Annual Maintenance';
+  issueType: ServiceIssueType;
   preferredDate: string;
   status: ServiceStatus;
   notes?: string;
@@ -88,6 +115,7 @@ export interface ServiceRequest {
 export interface ProductReview {
   id?: string;
   productId: string;
+  orderId?: string;
   userId: string;
   userName: string;
   rating: number;
