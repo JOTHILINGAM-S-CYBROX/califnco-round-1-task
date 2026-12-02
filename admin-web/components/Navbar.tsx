@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Droplets, ShieldCheck, LogOut } from 'lucide-react';
+import { ShieldCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -25,8 +25,12 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-sky-50 text-[#0284C7] border border-sky-200">
-              <Droplets className="w-5 h-5" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] overflow-hidden p-0.5 shadow-card">
+              <img
+                src="/logo.png"
+                alt="Califnco logo"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">

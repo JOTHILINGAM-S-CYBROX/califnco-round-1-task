@@ -33,31 +33,31 @@ const HERO_BANNERS: HeroBannerItem[] = [
   {
     id: 'banner-1',
     title: 'Pure Water for Healthier Homes — Up to 35% OFF',
-    image: require('../../assets/banners/banner-1.png'),
+    image: require('../../assets/banners/banner-1.jpg'),
     targetCategory: 'All',
   },
   {
     id: 'banner-2',
     title: 'Advanced RO + UV + UF Water Purifiers',
-    image: require('../../assets/banners/banner-2.png'),
+    image: require('../../assets/banners/banner-2.jpg'),
     targetCategory: 'Purifiers',
   },
   {
     id: 'banner-3',
     title: 'Hot, Cold & Ambient Water Dispensers',
-    image: require('../../assets/banners/banner-3.png'),
+    image: require('../../assets/banners/banner-3.jpg'),
     targetCategory: 'Dispensers',
   },
   {
     id: 'banner-4',
     title: 'High-Performance Booster Pumps & Spares',
-    image: require('../../assets/banners/banner-4.png'),
+    image: require('../../assets/banners/banner-4.jpg'),
     targetCategory: 'Pumps',
   },
   {
     id: 'banner-5',
     title: 'Expert Service & Annual Maintenance',
-    image: require('../../assets/banners/banner-5.png'),
+    image: require('../../assets/banners/banner-5.jpg'),
     targetTab: 'Service',
   },
 ];

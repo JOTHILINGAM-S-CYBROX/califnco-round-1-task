@@ -7,6 +7,7 @@ import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
+  Image,
   TextInput,
   TouchableOpacity,
   StyleSheet,
@@ -227,8 +228,12 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation, rout
           {/* Centered Brand Emblem & Heading */}
           <View style={styles.heroHeader}>
             <View style={styles.emblemRing}>
-              <View style={[styles.emblemCircle, { backgroundColor: tokens.primaryBtn }]}>
-                <Ionicons name="water" size={28} color="#FFFFFF" />
+              <View style={[styles.emblemCircle, { borderColor: tokens.border }]}>
+                <Image
+                  source={require('../../assets/logo.png')}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                />
               </View>
             </View>
             <Text style={[styles.heading, { color: tokens.text }]}>Create Your Account</Text>
@@ -588,17 +593,25 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   emblemCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primary,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 4,
+    overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.16,
     shadowRadius: 6,
     elevation: 3,
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
   heading: {
     fontSize: 24,

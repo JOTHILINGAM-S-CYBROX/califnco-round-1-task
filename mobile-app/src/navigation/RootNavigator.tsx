@@ -4,7 +4,8 @@
  * Routes unapproved dealers to PendingApprovalScreen until verified.
  * Configures deep linking (califnco://product/:productId) and exposes Checkout/Login/Register.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, LinkingOptions } from '@react-navigation/native';
@@ -125,45 +126,73 @@ const MainTabs = () => {
   );
 };
 
+const MIN_INTRO_DURATION_MS = 1400;
+
 export const RootNavigator: React.FC = () => {
   const { user, loading } = useAuth();
-  const { isDark, tokens } = useTheme();
+  const { isDark, themeReady, tokens } = useTheme();
+  const [minIntroElapsed, setMinIntroElapsed] = useState(false);
+  const [introExiting, setIntroExiting] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
 
-  if (loading) {
-    return <CalifncoLoader />;
-  }
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMinIntroElapsed(true);
+    }, MIN_INTRO_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const appReady = !loading && themeReady;
+
+  useEffect(() => {
+    if (appReady && minIntroElapsed && showIntro && !introExiting) {
+      setIntroExiting(true);
+    }
+  }, [appReady, introExiting, minIntroElapsed, showIntro]);
 
   const isPendingDealer = Boolean(user && user.role === 'dealer' && !user.isApproved);
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <NavigationContainer linking={linking} theme={tokens.navTheme}>
-        {isPendingDealer ? (
-          <Stack.Navigator
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: tokens.bg },
-            }}
-          >
-            <Stack.Screen name="PendingApproval" component={PendingApprovalScreen} />
-          </Stack.Navigator>
-        ) : (
-          <Stack.Navigator
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: tokens.bg },
-            }}
-          >
-            <Stack.Screen name="MainTabs" component={MainTabs} />
-            <Stack.Screen name="Checkout" component={CheckoutScreen} />
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-          </Stack.Navigator>
-        )}
-      </NavigationContainer>
-      <GlobalToastHost />
-    </>
+      {appReady && (
+        <>
+          <NavigationContainer linking={linking} theme={tokens.navTheme}>
+            {isPendingDealer ? (
+              <Stack.Navigator
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: tokens.bg },
+                }}
+              >
+                <Stack.Screen name="PendingApproval" component={PendingApprovalScreen} />
+              </Stack.Navigator>
+            ) : (
+              <Stack.Navigator
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: tokens.bg },
+                }}
+              >
+                <Stack.Screen name="MainTabs" component={MainTabs} />
+                <Stack.Screen name="Checkout" component={CheckoutScreen} />
+                <Stack.Screen name="Login" component={LoginScreen} />
+                <Stack.Screen name="Register" component={RegisterScreen} />
+              </Stack.Navigator>
+            )}
+          </NavigationContainer>
+          <GlobalToastHost />
+        </>
+      )}
+      {showIntro && (
+        <CalifncoLoader
+          overlay
+          exiting={introExiting}
+          onExitComplete={() => setShowIntro(false)}
+          message="Preparing your pure water store..."
+        />
+      )}
+    </View>
   );
 };
 

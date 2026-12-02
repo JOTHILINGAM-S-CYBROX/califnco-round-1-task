@@ -6,7 +6,6 @@ import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import {
-  Droplets,
   Eye,
   EyeOff,
   AlertCircle,
@@ -70,8 +69,12 @@ export default function AdminLoginPage() {
         {/* Top Compact Brand Lockup */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#668B83] flex items-center justify-center text-white">
-              <Droplets className="w-4 h-4 stroke-[2.25]" />
+            <div className="w-9 h-9 rounded-lg bg-white border border-[#DCDFD6] flex items-center justify-center overflow-hidden p-0.5 shadow-card shrink-0">
+              <img
+                src="/logo.png"
+                alt="Califnco logo"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[15px] font-bold tracking-tight text-[#1F2724]">

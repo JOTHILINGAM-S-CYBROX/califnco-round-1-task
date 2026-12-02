@@ -6,23 +6,35 @@ import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   Animated,
   Easing,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useTheme } from '../context/ThemeContext';
 
 export interface CalifncoLoaderProps {
   message?: string;
+  /** Renders as an absolute full-screen intro overlay that smoothly fades out */
+  overlay?: boolean;
+  exiting?: boolean;
+  onExitComplete?: () => void;
 }
 
 export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
-  message = 'Preparing your catalog...',
+  message = 'Pure Water Solutions',
+  overlay = false,
+  exiting = false,
+  onExitComplete,
 }) => {
   const { isDark, tokens } = useTheme();
+  const containerOpacity = useRef(new Animated.Value(1)).current;
+  const contentScale = useRef(new Animated.Value(0.92)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const hasExitedRef = useRef(false);
+
   // Concentric ripple rings
   const ripple1Scale = useRef(new Animated.Value(0.85)).current;
   const ripple1Opacity = useRef(new Animated.Value(0.45)).current;
@@ -99,6 +111,21 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
     const dot2Loop = createDotLoop(dot2Anim);
     const dot3Loop = createDotLoop(dot3Anim);
 
+    Animated.parallel([
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(contentScale, {
+        toValue: 1,
+        tension: 65,
+        friction: 9,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
     ripple1Loop.start();
     pulseLoop.start();
     dot1Loop.start();
@@ -119,6 +146,8 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
       dot3Loop.stop();
     };
   }, [
+    contentOpacity,
+    contentScale,
     dot1Anim,
     dot2Anim,
     dot3Anim,
@@ -128,6 +157,27 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
     ripple2Opacity,
     ripple2Scale,
   ]);
+
+  useEffect(() => {
+    if (!exiting || hasExitedRef.current) return;
+    hasExitedRef.current = true;
+    Animated.parallel([
+      Animated.timing(containerOpacity, {
+        toValue: 0,
+        duration: 380,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentScale, {
+        toValue: 1.04,
+        duration: 380,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onExitComplete?.();
+    });
+  }, [containerOpacity, contentScale, exiting, onExitComplete]);
 
   const getDotStyle = (anim: Animated.Value) => ({
     opacity: anim.interpolate({
@@ -151,58 +201,76 @@ export const CalifncoLoader: React.FC<CalifncoLoaderProps> = ({
   });
 
   return (
-    <View style={[styles.container, { backgroundColor: tokens.bg }]}>
+    <Animated.View
+      pointerEvents={overlay && exiting ? 'none' : 'auto'}
+      style={[
+        styles.container,
+        overlay && styles.overlayContainer,
+        { backgroundColor: tokens.bg, opacity: containerOpacity },
+      ]}
+    >
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
-      {/* Concentric Water-Ripple Emblem */}
-      <View style={styles.emblemStage}>
-        <Animated.View
-          style={[
-            styles.rippleRing,
-            {
-              opacity: ripple1Opacity,
-              transform: [{ scale: ripple1Scale }],
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.rippleRing,
-            styles.rippleRingSecondary,
-            {
-              opacity: ripple2Opacity,
-              transform: [{ scale: ripple2Scale }],
-            },
-          ]}
-        />
+      <Animated.View
+        style={[
+          styles.innerContent,
+          { opacity: contentOpacity, transform: [{ scale: contentScale }] },
+        ]}
+      >
+        {/* Concentric Water-Ripple Emblem */}
+        <View style={styles.emblemStage}>
+          <Animated.View
+            style={[
+              styles.rippleRing,
+              {
+                opacity: ripple1Opacity,
+                transform: [{ scale: ripple1Scale }],
+              },
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.rippleRing,
+              styles.rippleRingSecondary,
+              {
+                opacity: ripple2Opacity,
+                transform: [{ scale: ripple2Scale }],
+              },
+            ]}
+          />
 
-        <Animated.View
-          style={[
-            styles.dropletCircle,
-            {
-              backgroundColor: tokens.primaryBtn,
-              borderColor: tokens.card,
-              transform: [{ scale: dropletScale }],
-            },
-          ]}
-        >
-          <Ionicons name="water" size={44} color="#FFFFFF" />
-        </Animated.View>
-      </View>
+          <Animated.View
+            style={[
+              styles.dropletCircle,
+              {
+                backgroundColor: '#FFFFFF',
+                borderColor: tokens.primary,
+                transform: [{ scale: dropletScale }],
+              },
+            ]}
+          >
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </Animated.View>
+        </View>
 
-      {/* Brand Typography */}
-      <Text style={[styles.brandTitle, { color: tokens.text }]}>CALIFNCO</Text>
-      <Text style={[styles.brandSubtitle, { color: tokens.primary }]}>Pure Water Solutions</Text>
+        {/* Brand Typography */}
+        <Text style={[styles.brandTitle, { color: tokens.text }]}>CALIFNCO</Text>
+        <Text style={[styles.brandSubtitle, { color: tokens.primary }]}>Pure Water Systems</Text>
 
-      {/* Animated Three-Dot Progress Wave */}
-      <View style={styles.dotsRow}>
-        <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot1Anim)]} />
-        <Animated.View style={[styles.dot, styles.dotAccent, getDotStyle(dot2Anim)]} />
-        <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot3Anim)]} />
-      </View>
+        {/* Animated Three-Dot Progress Wave */}
+        <View style={styles.dotsRow}>
+          <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot1Anim)]} />
+          <Animated.View style={[styles.dot, styles.dotAccent, getDotStyle(dot2Anim)]} />
+          <Animated.View style={[styles.dot, { backgroundColor: tokens.primary }, getDotStyle(dot3Anim)]} />
+        </View>
 
-      {!!message && <Text style={[styles.messageText, { color: tokens.subtext }]}>{message}</Text>}
-    </View>
+        {!!message && <Text style={[styles.messageText, { color: tokens.subtext }]}>{message}</Text>}
+      </Animated.View>
+    </Animated.View>
   );
 };
 
@@ -213,6 +281,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+  },
+  overlayContainer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 999,
+    elevation: 24,
+  },
+  innerContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
   },
   emblemStage: {
     width: 170,
@@ -235,19 +317,25 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(224, 242, 254, 0.45)',
   },
   dropletCircle: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: colors.primary,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
-    borderColor: colors.surface,
+    overflow: 'hidden',
+    padding: 8,
+    borderWidth: 3,
+    borderColor: colors.primary,
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.22,
     shadowRadius: 12,
     elevation: 6,
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
   brandTitle: {
     fontSize: 25,

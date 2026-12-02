@@ -147,6 +147,7 @@ const DARK_TOKENS: SemanticThemeTokens = {
 interface ThemeContextValue {
   mode: ThemeMode;
   isDark: boolean;
+  themeReady: boolean;
   tokens: SemanticThemeTokens;
   toggleTheme: () => void;
   setThemeMode: (nextMode: ThemeMode) => void;
@@ -155,6 +156,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue>({
   mode: 'light',
   isDark: false,
+  themeReady: false,
   tokens: LIGHT_TOKENS,
   toggleTheme: () => {},
   setThemeMode: () => {},
@@ -162,6 +164,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [mode, setMode] = useState<ThemeMode>('light');
+  const [themeReady, setThemeReady] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
@@ -172,7 +175,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setMode(stored);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setThemeReady(true);
+      });
     return () => {
       active = false;
     };
@@ -195,11 +201,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     () => ({
       mode,
       isDark: mode === 'dark',
+      themeReady,
       tokens: mode === 'dark' ? DARK_TOKENS : LIGHT_TOKENS,
       toggleTheme,
       setThemeMode,
     }),
-    [mode, setThemeMode, toggleTheme]
+    [mode, setThemeMode, themeReady, toggleTheme]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
