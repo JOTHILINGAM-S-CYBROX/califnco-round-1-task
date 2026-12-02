@@ -47,6 +47,7 @@ export default function CustomersManager({
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
   const [optimisticApprovals, setOptimisticApprovals] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tableScrollRef = useRef<HTMLDivElement>(null);
 
   const accountList = useMemo(
     () => users.filter((u) => u.role !== 'admin'),
@@ -145,12 +146,14 @@ export default function CustomersManager({
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    tableScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handlePageSizeChange = (size: PageSizeOption) => {
     setPageSize(size);
     setCurrentPage(1);
+    tableScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -233,15 +236,18 @@ export default function CustomersManager({
       </div>
 
       {/* Data Table */}
-      <div className="w-full overflow-x-auto bg-white/70">
+      <div
+        ref={tableScrollRef}
+        className="w-full max-h-[calc(100vh-280px)] overflow-y-auto overflow-x-auto bg-white/70"
+      >
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D4D9CE]">
+          <thead className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] shadow-[0_1px_0_0_#D5DBD2,0_2px_6px_-2px_rgba(31,39,36,0.08)]">
             <tr className="text-[11px] font-bold uppercase tracking-wider text-[#5E6B65]">
-              <th className="py-3.5 px-5 sm:px-6">Account</th>
-              <th className="py-3.5 px-4">Role &amp; Status</th>
-              <th className="py-3.5 px-4">Contact</th>
-              <th className="py-3.5 px-4">Orders &amp; Spend</th>
-              <th className="py-3.5 px-5 sm:px-6 text-right">Actions</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-5 sm:px-6">Account</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Role &amp; Status</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Contact</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Orders &amp; Spend</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-5 sm:px-6 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E4E7DF] text-[#1F2724] font-medium">

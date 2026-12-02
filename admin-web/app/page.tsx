@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import ToastStack, { AdminToastItem } from '@/components/Toast';
 import {
   Eye,
   EyeOff,
@@ -21,49 +21,66 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberSession, setRememberSession] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [authStage, setAuthStage] = useState<'signing-in' | 'redirecting'>('signing-in');
   const [error, setError] = useState('');
+  const [toasts, setToasts] = useState<AdminToastItem[]>([]);
+
+  useEffect(() => {
+    router.prefetch('/dashboard');
+  }, [router]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showErrorToast = useCallback((message: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts([{ id, type: 'error', title: 'Sign-In Failed', message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSigningIn) return;
+
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setError('Enter both your email address and password to continue.');
+      setError('Invalid credentials.');
+      showErrorToast('Invalid credentials.');
       return;
     }
-    setLoading(true);
+
+    setIsSigningIn(true);
+    setAuthStage('signing-in');
     setError('');
+    let didRedirect = false;
 
     try {
-      const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
-      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
-      const userData = userSnap.exists() ? userSnap.data() : null;
-
-      if (!userData || userData.role !== 'admin') {
-        await signOut(auth);
-        setError('Access denied. Administrator privileges are required to sign in.');
-        return;
-      }
-
-      router.push('/dashboard');
+      await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      setAuthStage('redirecting');
+      didRedirect = true;
+      router.replace('/dashboard');
     } catch (err: any) {
-      const code = err?.code || '';
-      if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) {
-        setError('Incorrect email or password. Please check your credentials and try again.');
-      } else if (code.includes('invalid-email')) {
-        setError('Please enter a valid email address.');
-      } else if (code.includes('too-many-requests')) {
-        setError('Too many failed attempts. Please wait a few minutes and try again.');
-      } else {
-        setError(err?.message || 'Unable to sign in. Please verify your credentials.');
-      }
+      const code = String(err?.code || '');
+      const message = code.includes('too-many-requests')
+        ? 'Too many failed attempts. Please wait a few minutes and try again.'
+        : 'Invalid credentials.';
+      setError(message);
+      showErrorToast(message);
     } finally {
-      setLoading(false);
+      if (!didRedirect) {
+        setIsSigningIn(false);
+        setAuthStage('signing-in');
+      }
     }
   };
 
   return (
     <div className="min-h-screen bg-[#F4F5F0] text-[#1F2724] grid grid-cols-1 lg:grid-cols-12">
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
       {/* Left Column: Focused Authentication Panel */}
       <div className="lg:col-span-5 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-14 xl:px-16 bg-[#EAEDE6] border-b lg:border-b-0 lg:border-r border-[#DCDFD6]">
         {/* Top Compact Brand Lockup */}
@@ -121,10 +138,14 @@ export default function AdminLoginPage() {
                 id="admin-email"
                 type="email"
                 autoComplete="email"
+                disabled={isSigningIn}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError('');
+                }}
                 placeholder="admin@califnco.com"
-                className="w-full h-10 px-3 text-sm bg-[#F4F5F0] border border-[#D4D9CE] rounded-xl text-[#1F2724] placeholder:text-[#7C8882] transition-colors focus:outline-none focus:bg-white focus:border-[#668B83] focus:ring-2 focus:ring-[#668B83]/20"
+                className="w-full h-10 px-3 text-sm bg-[#F4F5F0] border border-[#D4D9CE] rounded-xl text-[#1F2724] placeholder:text-[#7C8882] transition-colors focus:outline-none focus:bg-white focus:border-[#668B83] focus:ring-2 focus:ring-[#668B83]/20 disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -142,16 +163,21 @@ export default function AdminLoginPage() {
                   id="admin-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  disabled={isSigningIn}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
                   placeholder="Enter your password"
-                  className="w-full h-10 pl-3 pr-10 text-sm bg-[#F4F5F0] border border-[#D4D9CE] rounded-xl text-[#1F2724] placeholder:text-[#7C8882] transition-colors focus:outline-none focus:bg-white focus:border-[#668B83] focus:ring-2 focus:ring-[#668B83]/20"
+                  className="w-full h-10 pl-3 pr-10 text-sm bg-[#F4F5F0] border border-[#D4D9CE] rounded-xl text-[#1F2724] placeholder:text-[#7C8882] transition-colors focus:outline-none focus:bg-white focus:border-[#668B83] focus:ring-2 focus:ring-[#668B83]/20 disabled:opacity-60 disabled:cursor-not-allowed"
                 />
                 <button
                   type="button"
+                  disabled={isSigningIn}
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 px-3 flex items-center text-[#7C8882] hover:text-[#1F2724] transition-colors cursor-pointer"
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-[#7C8882] hover:text-[#1F2724] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -166,9 +192,10 @@ export default function AdminLoginPage() {
               <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
+                  disabled={isSigningIn}
                   checked={rememberSession}
                   onChange={(e) => setRememberSession(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded border-[#D4D9CE] text-[#668B83] focus:ring-[#668B83]/20 cursor-pointer"
+                  className="w-3.5 h-3.5 rounded border-[#D4D9CE] text-[#668B83] focus:ring-[#668B83]/20 cursor-pointer disabled:opacity-50"
                 />
                 <span className="text-[13px] text-[#5E6B65]">
                   Keep me signed in
@@ -178,13 +205,15 @@ export default function AdminLoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full h-10 mt-1 inline-flex items-center justify-center gap-2 bg-[#668B83] hover:bg-[#53746D] text-white text-sm font-semibold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#668B83] focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              disabled={isSigningIn}
+              className="w-full h-10 mt-1 inline-flex items-center justify-center gap-2 bg-[#668B83] hover:bg-[#53746D] text-white text-sm font-semibold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#668B83] focus:ring-offset-2 disabled:opacity-80 disabled:cursor-not-allowed cursor-pointer"
             >
-              {loading ? (
+              {isSigningIn ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Signing in...</span>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>
+                    {authStage === 'redirecting' ? 'Loading dashboard...' : 'Signing in...'}
+                  </span>
                 </>
               ) : (
                 <span>Sign in</span>

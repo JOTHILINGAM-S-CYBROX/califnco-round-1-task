@@ -55,6 +55,7 @@ export default function OrdersTable({
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [optimisticStatuses, setOptimisticStatuses] = useState<Record<string, OrderStatus>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tableScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialStatusFilter) {
@@ -186,12 +187,14 @@ export default function OrdersTable({
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    tableScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handlePageSizeChange = (size: PageSizeOption) => {
     setPageSize(size);
     setCurrentPage(1);
+    tableScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -264,17 +267,20 @@ export default function OrdersTable({
       </div>
 
       {/* Data Table */}
-      <div className="w-full overflow-x-auto bg-white/70">
+      <div
+        ref={tableScrollRef}
+        className="w-full max-h-[calc(100vh-280px)] overflow-y-auto overflow-x-auto bg-white/70"
+      >
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D4D9CE]">
+          <thead className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] shadow-[0_1px_0_0_#D5DBD2,0_2px_6px_-2px_rgba(31,39,36,0.08)]">
             <tr className="text-[11px] font-bold uppercase tracking-wider text-[#5E6B65]">
-              <th className="py-3.5 px-5 sm:px-6">Order Reference</th>
-              <th className="py-3.5 px-4">Customer Details</th>
-              <th className="py-3.5 px-4">Purifier Items</th>
-              <th className="py-3.5 px-4">Total Amount</th>
-              <th className="py-3.5 px-4">Delivery Location</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-5 sm:px-6 text-right">Actions</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-5 sm:px-6">Order Reference</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Customer Details</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Purifier Items</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Total Amount</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Delivery Location</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-4">Status</th>
+              <th className="sticky top-0 z-20 bg-[#EAEDE6] border-b border-[#D5DBD2] py-3.5 px-5 sm:px-6 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E4E7DF] text-[#1F2724] font-medium">

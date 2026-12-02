@@ -329,10 +329,41 @@ export default function DashboardPage() {
 
   if (checkingAuth || !authorized) {
     return (
-      <div className="min-h-screen bg-[#F4F5F0] flex items-center justify-center p-6">
-        <div className="bg-[#EAEDE6] border border-[#DCDFD6] rounded-2xl px-6 py-5 shadow-card flex items-center gap-3 text-sm font-semibold text-[#1F2724]">
-          <Loader2 className="w-4 h-4 text-[#668B83] animate-spin" />
-          <span>Verifying administrator session...</span>
+      <div className="h-screen overflow-hidden flex bg-[#F4F5F0] font-sans text-[#1F2724]">
+        <div className="hidden md:flex flex-col w-[240px] shrink-0 bg-[#EAEDE6] border-r border-[#DCDFD6] p-4 gap-4">
+          <div className="h-10 rounded-xl bg-[#DCE0D6] animate-pulse" />
+          <div className="space-y-2 mt-2">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-9 rounded-xl bg-[#E1E5DC] animate-pulse" />
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="h-16 bg-[#EAEDE6] border-b border-[#DCDFD6] px-6 flex items-center justify-between">
+            <div className="h-5 w-36 rounded-lg bg-[#DCE0D6] animate-pulse" />
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#5E6B65]">
+              <Loader2 className="w-3.5 h-3.5 text-[#668B83] animate-spin" />
+              <span>Verifying administrator session...</span>
+            </div>
+          </div>
+          <div className="max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-32 rounded-2xl bg-[#EAEDE6] border border-[#DCDFD6] p-5 space-y-3"
+                >
+                  <div className="h-3 w-24 rounded bg-[#DCE0D6] animate-pulse" />
+                  <div className="h-7 w-32 rounded bg-[#DCE0D6] animate-pulse" />
+                  <div className="h-3 w-40 rounded bg-[#E1E5DC] animate-pulse" />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 h-72 rounded-2xl bg-[#EAEDE6] border border-[#DCDFD6] animate-pulse" />
+              <div className="h-72 rounded-2xl bg-[#EAEDE6] border border-[#DCDFD6] animate-pulse" />
+            </div>
+          </div>
         </div>
       </div>
     );

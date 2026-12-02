@@ -12,6 +12,14 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: 'Califnco Water Purifiers - Admin Operations Portal',
   description: 'Real-time order fulfillment, wholesale partner approval, catalog management, and service operations.',
+  icons: {
+    icon: [
+      { url: '/favicon.png?v=2', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.ico?v=2', sizes: 'any' },
+    ],
+    shortcut: '/favicon.ico?v=2',
+    apple: [{ url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 export default function RootLayout({
