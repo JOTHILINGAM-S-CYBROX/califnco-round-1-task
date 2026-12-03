@@ -59,7 +59,19 @@ export default function AdminLoginPage() {
     let didRedirect = false;
 
     try {
-      await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      cred.user
+        .getIdToken()
+        .then((idToken) =>
+          fetch('/api/notify-login', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${idToken}`,
+            },
+            keepalive: true,
+          })
+        )
+        .catch(() => {});
       setAuthStage('redirecting');
       didRedirect = true;
       router.replace('/dashboard');
