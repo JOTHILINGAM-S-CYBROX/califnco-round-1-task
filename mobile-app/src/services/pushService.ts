@@ -51,6 +51,14 @@ function getChannelModule(): any {
   );
 }
 
+function getEmitterModule(): any {
+  return safeRequire(['ExpoNotificationsEmitter'], () =>
+    require('expo-notifications/build/NotificationsEmitter')
+  );
+}
+
+const NOTIFICATION_ACCENT_COLOR = '#668B83';
+
 export function configureForegroundNotifications(): void {
   if (handlerConfigured || Platform.OS === 'web') return;
   handlerConfigured = true;
@@ -76,8 +84,9 @@ export function configureForegroundNotifications(): void {
             name: 'Califnco Updates',
             importance: 5, // MAX
             vibrationPattern: [0, 250, 250, 250],
-            lightColor: '#0284C7',
-          })
+            lightColor: NOTIFICATION_ACCENT_COLOR,
+            color: NOTIFICATION_ACCENT_COLOR,
+          } as any)
           .catch(() => {});
       }
     }
@@ -170,6 +179,7 @@ export async function sendLocalNotification(
         title,
         body,
         sound: true,
+        color: NOTIFICATION_ACCENT_COLOR,
         data: data || {},
       },
       trigger: null,
@@ -177,4 +187,48 @@ export async function sendLocalNotification(
   } catch (err) {
     console.warn('Local notification notice:', err);
   }
+}
+
+export function subscribeToNotificationResponses(
+  onResponse: (data: Record<string, unknown>) => void
+): () => void {
+  if (Platform.OS === 'web') return () => {};
+
+  const emitterMod = getEmitterModule();
+  if (!emitterMod) return () => {};
+
+  try {
+    if (typeof emitterMod.getLastNotificationResponse === 'function') {
+      const lastResponse = emitterMod.getLastNotificationResponse();
+      const lastData = lastResponse?.notification?.request?.content?.data;
+      if (lastData && typeof lastData === 'object') {
+        onResponse(lastData as Record<string, unknown>);
+        emitterMod.clearLastNotificationResponse?.();
+      }
+    }
+  } catch {
+    // Ignore unavailable cold-start response reader
+  }
+
+  let subscription: { remove?: () => void } | null = null;
+  try {
+    if (typeof emitterMod.addNotificationResponseReceivedListener === 'function') {
+      subscription = emitterMod.addNotificationResponseReceivedListener((response: any) => {
+        const data = response?.notification?.request?.content?.data;
+        if (data && typeof data === 'object') {
+          onResponse(data as Record<string, unknown>);
+        }
+      });
+    }
+  } catch {
+    // Ignore unavailable listener in non-native runtimes
+  }
+
+  return () => {
+    try {
+      subscription?.remove?.();
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
 }

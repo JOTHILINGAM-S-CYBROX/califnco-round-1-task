@@ -127,6 +127,10 @@ export function subscribeToProducts(
       snapshot.forEach((docSnap) => {
         liveList.push({ id: docSnap.id, ...docSnap.data() } as Product);
       });
+      // Never wipe valid AsyncStorage cache if offline Firestore cache emits an empty snapshot
+      if (liveList.length === 0 && snapshot.metadata?.fromCache) {
+        return;
+      }
       persistProductsCache(liveList);
       onUpdate(liveList);
     },

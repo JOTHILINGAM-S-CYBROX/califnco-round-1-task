@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import { UserRole } from '../types';
 import { ToastBanner, ToastType, showAppToast } from '../components/ToastBanner';
 
@@ -41,6 +42,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation, rout
   const insets = useSafeAreaInsets();
   const { register, pendingCheckout, setPendingCheckout } = useAuth();
   const { isDark, tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
   const redirectTo: string | undefined = route?.params?.redirectTo;
 
   const [role, setRole] = useState<UserRole>('customer');
@@ -128,6 +130,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation, rout
     }
     if (!agreedTerms) {
       showToast('error', 'Terms Required', 'Please agree to the Terms & Conditions.');
+      return;
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
       return;
     }
 

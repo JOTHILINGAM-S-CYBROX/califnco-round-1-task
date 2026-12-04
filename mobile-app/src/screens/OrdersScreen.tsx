@@ -34,6 +34,7 @@ import {
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import { ToastBanner, ToastType } from '../components/ToastBanner';
 import { db } from '../services/firebase';
 import { Order, OrderItem, OrderStatus, ProductReview } from '../types';
@@ -122,6 +123,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { isDark, tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -284,6 +286,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({ navigation }) => {
     const trimmedComment = reviewComment.trim();
     if (!trimmedComment) {
       showToast('error', 'Feedback Required', 'Write a short review before submitting.');
+      return;
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
       return;
     }
 

@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import {
   PaymentOptions,
   confirmCheckoutPayment,
@@ -46,6 +47,7 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const { tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
   const [method, setMethod] = useState<PaymentMethodTab>('card');
   const [cardHolder, setCardHolder] = useState(options.customerName || '');
   const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
@@ -85,6 +87,11 @@ export const RazorpayCheckoutModal: React.FC<CheckoutPaymentModalProps> = ({
         setFormError(upiCheck.error || 'Please enter a valid UPI ID.');
         return;
       }
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      setFormError(OFFLINE_ACTION_MESSAGE);
+      return;
     }
 
     submitLockRef.current = true;

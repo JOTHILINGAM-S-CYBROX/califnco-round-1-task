@@ -4,11 +4,15 @@
  * Routes unapproved dealers to PendingApprovalScreen until verified.
  * Configures deep linking (califnco://product/:productId) and exposes Checkout/Login/Register.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, LinkingOptions } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  LinkingOptions,
+  createNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
@@ -18,6 +22,8 @@ import { useTheme } from '../context/ThemeContext';
 import { CalifncoLoader } from '../components/CalifncoLoader';
 import { CustomTabBar } from '../components/CustomTabBar';
 import { GlobalToastHost } from '../components/ToastBanner';
+import { OfflineBanner } from '../components/OfflineBanner';
+import { subscribeToNotificationResponses } from '../services/pushService';
 
 // Screens
 import LoginScreen from '../screens/LoginScreen';
@@ -33,6 +39,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+const navigationRef = createNavigationContainerRef<any>();
 
 const linkingPrefix = Linking.createURL('/');
 
@@ -151,13 +158,71 @@ export const RootNavigator: React.FC = () => {
   }, [appReady, introExiting, minIntroElapsed, showIntro]);
 
   const isPendingDealer = Boolean(user && user.role === 'dealer' && !user.isApproved);
+  const pendingNotificationDataRef = useRef<Record<string, unknown> | null>(null);
+
+  const navigateFromNotificationData = useCallback(
+    (data: Record<string, unknown>) => {
+      if (!appReady || isPendingDealer || !navigationRef.isReady()) {
+        pendingNotificationDataRef.current = data;
+        return;
+      }
+
+      if (data.type === 'service_ticket') {
+        pendingNotificationDataRef.current = null;
+        navigationRef.navigate('MainTabs', {
+          screen: 'Service',
+          params: {
+            ticketId: typeof data.ticketId === 'string' ? data.ticketId : undefined,
+            openTab: 'history',
+            notifTimestamp: Date.now(),
+          },
+        });
+      } else if (data.type === 'order' || typeof data.orderId === 'string') {
+        pendingNotificationDataRef.current = null;
+        navigationRef.navigate('MainTabs', {
+          screen: 'Orders',
+          params: {
+            orderId: typeof data.orderId === 'string' ? data.orderId : undefined,
+          },
+        });
+      }
+    },
+    [appReady, isPendingDealer]
+  );
+
+  useEffect(() => {
+    const unsubscribe = subscribeToNotificationResponses((data) => {
+      navigateFromNotificationData(data);
+    });
+    return unsubscribe;
+  }, [navigateFromNotificationData]);
+
+  useEffect(() => {
+    if (
+      appReady &&
+      !isPendingDealer &&
+      navigationRef.isReady() &&
+      pendingNotificationDataRef.current
+    ) {
+      navigateFromNotificationData(pendingNotificationDataRef.current);
+    }
+  }, [appReady, isPendingDealer, navigateFromNotificationData]);
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {appReady && (
         <>
-          <NavigationContainer linking={linking} theme={tokens.navTheme}>
+          <NavigationContainer
+            ref={navigationRef}
+            linking={linking}
+            theme={tokens.navTheme}
+            onReady={() => {
+              if (pendingNotificationDataRef.current) {
+                navigateFromNotificationData(pendingNotificationDataRef.current);
+              }
+            }}
+          >
             {isPendingDealer ? (
               <Stack.Navigator
                 screenOptions={{
@@ -181,6 +246,7 @@ export const RootNavigator: React.FC = () => {
               </Stack.Navigator>
             )}
           </NavigationContainer>
+          <OfflineBanner />
           <GlobalToastHost />
         </>
       )}

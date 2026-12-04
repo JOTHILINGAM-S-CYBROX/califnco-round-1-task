@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import { ToastBanner, ToastType } from '../components/ToastBanner';
 
 interface LoginScreenProps {
@@ -40,6 +41,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation, route }) =
   const insets = useSafeAreaInsets();
   const { login, pendingCheckout, setPendingCheckout } = useAuth();
   const { isDark, tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
   const redirectTo: string | undefined = route?.params?.redirectTo;
 
   const [email, setEmail] = useState('');
@@ -106,6 +108,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation, route }) =
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
       showToast('error', 'Missing Details', 'Enter both email address and password.');
+      return;
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
       return;
     }
 

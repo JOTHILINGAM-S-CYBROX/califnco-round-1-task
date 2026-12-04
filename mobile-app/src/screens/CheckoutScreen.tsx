@@ -29,6 +29,7 @@ import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import { DeliveryAddress, Order } from '../types';
 import {
   getEmptyAddress,
@@ -156,6 +157,7 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
   const { user, setPendingCheckout } = useAuth();
   const { items, totalAmount, totalSavings, clearCart } = useCart();
   const { isDark, tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -390,6 +392,12 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
 
   const finalizeOrderAfterPayment = async (paymentId: string) => {
     if (finalizeLockRef.current || orderPlaced) return;
+    if (!isOnline || !(await checkIsOnline())) {
+      setRazorpayVisible(false);
+      payLockRef.current = false;
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
+      return;
+    }
     finalizeLockRef.current = true;
     setRazorpayVisible(false);
     setIsProcessing(true);
@@ -519,6 +527,11 @@ export const CheckoutScreen: React.FC<CheckoutScreenProps> = ({ navigation }) =>
     const keyId = getStripePublishableKey();
     if (!keyId) {
       showToast('error', 'Payment Unavailable', 'Payment gateway is currently unavailable.');
+      return;
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
       return;
     }
 

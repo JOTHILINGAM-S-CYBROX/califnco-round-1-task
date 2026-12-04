@@ -30,6 +30,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork } from '../context/NetworkContext';
 import { ToastBanner, ToastType } from '../components/ToastBanner';
 import { HeroBannerCarousel } from '../components/HeroBannerCarousel';
 
@@ -228,6 +229,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
   const { user } = useAuth();
   const { addToCart, totalItems } = useCart();
   const { isDark, tokens } = useTheme();
+  const { isOnline } = useNetwork();
 
   const initialSync = getCachedProductsSync();
   const [allProducts, setAllProducts] = useState<Product[]>(initialSync ?? []);
@@ -267,11 +269,16 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
 
     if (!getCachedProductsSync()) {
       getCachedProducts().then((cached) => {
-        if (active && cached.length > 0) {
+        if (!active) return;
+        if (cached.length > 0) {
           setAllProducts(cached);
+          setLoading(false);
+        } else if (!isOnline) {
           setLoading(false);
         }
       });
+    } else if (!isOnline) {
+      setLoading(false);
     }
 
     const unsubscribe = subscribeToProducts(
@@ -290,7 +297,7 @@ export const CatalogScreen: React.FC<CatalogScreenProps> = ({ navigation }) => {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [isOnline]);
 
   const bestSellingProducts = useMemo(() => {
     if (allProducts.length === 0) return [];

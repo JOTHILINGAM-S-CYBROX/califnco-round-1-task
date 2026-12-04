@@ -79,12 +79,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [error, setError] = useState<string | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<boolean>(false);
   const prevApprovedRef = useRef<boolean | null>(null);
+  const serviceStatusCacheRef = useRef<Map<string, string>>(new Map());
+  const serviceInitialLoadedRef = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
     configureForegroundNotifications();
 
     let unsubscribeDoc: (() => void) | null = null;
     let unsubscribeOrders: (() => void) | null = null;
+    let unsubscribeServiceListeners: Array<() => void> = [];
     let unsubscribeAuth: (() => void) | null = null;
 
     if (auth && typeof onAuthStateChanged === 'function') {
@@ -98,6 +101,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             unsubscribeOrders();
             unsubscribeOrders = null;
           }
+          unsubscribeServiceListeners.forEach((unsub) => unsub());
+          unsubscribeServiceListeners = [];
+          serviceStatusCacheRef.current.clear();
+          serviceInitialLoadedRef.current = {};
           prevApprovedRef.current = null;
 
           if (firebaseUser) {
@@ -188,7 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         sendLocalNotification(
                           `Order #${orderId.slice(-6).toUpperCase()} Updated`,
                           `Your order status is now: ${nextStatus}`,
-                          { orderId, status: nextStatus }
+                          { type: 'order', orderId, status: nextStatus }
                         );
                       }
                     }
@@ -199,6 +206,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   console.warn('Order alert listener notice:', err.message);
                 }
               );
+
+              // Listen to logged-in user's service tickets for live status update notifications
+              const SERVICE_COLLECTIONS = ['service_requests', 'serviceRequests'] as const;
+              unsubscribeServiceListeners = SERVICE_COLLECTIONS.map((collectionName) => {
+                const serviceQuery = query(
+                  collection(db, collectionName),
+                  where('userId', '==', firebaseUser.uid)
+                );
+
+                return onSnapshot(
+                  serviceQuery,
+                  (snapshot) => {
+                    if (!serviceInitialLoadedRef.current[collectionName]) {
+                      snapshot.forEach((ticketDoc) => {
+                        const st = ticketDoc.data()?.status;
+                        if (st) {
+                          serviceStatusCacheRef.current.set(
+                            `${collectionName}:${ticketDoc.id}`,
+                            st
+                          );
+                        }
+                      });
+                      serviceInitialLoadedRef.current[collectionName] = true;
+                      return;
+                    }
+
+                    snapshot.docChanges().forEach((change) => {
+                      const ticketId = change.doc.id;
+                      const cacheKey = `${collectionName}:${ticketId}`;
+                      const nextStatus = change.doc.data()?.status;
+                      if (!nextStatus) return;
+
+                      if (change.type === 'modified') {
+                        const prevStatus = serviceStatusCacheRef.current.get(cacheKey);
+                        if (prevStatus && prevStatus !== nextStatus) {
+                          sendLocalNotification(
+                            `Service Ticket #${ticketId.slice(-6).toUpperCase()} Updated`,
+                            `Your service request status is now: ${nextStatus}`,
+                            { type: 'service_ticket', ticketId }
+                          );
+                        }
+                      }
+                      serviceStatusCacheRef.current.set(cacheKey, nextStatus);
+                    });
+                  },
+                  (err) => {
+                    console.warn(
+                      `Service alert listener notice (${collectionName}):`,
+                      err.message
+                    );
+                  }
+                );
+              });
             } catch (err: any) {
               console.warn('Auth initialization notice:', err.message);
               setLoading(false);
@@ -220,6 +280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (unsubscribeAuth) unsubscribeAuth();
       if (unsubscribeDoc) unsubscribeDoc();
       if (unsubscribeOrders) unsubscribeOrders();
+      unsubscribeServiceListeners.forEach((unsub) => unsub());
     };
   }, []);
 

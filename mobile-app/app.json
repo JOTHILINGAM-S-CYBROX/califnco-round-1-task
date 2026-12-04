@@ -28,7 +28,14 @@
     },
     "plugins": [
       "expo-status-bar",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#668B83"
+        }
+      ]
     ],
     "extra": {
       "eas": {

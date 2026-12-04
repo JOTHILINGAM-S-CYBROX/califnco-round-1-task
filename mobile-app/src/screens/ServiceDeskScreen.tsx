@@ -33,6 +33,7 @@ import {
 import { colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useNetwork, OFFLINE_ACTION_MESSAGE } from '../context/NetworkContext';
 import { ToastBanner, ToastType } from '../components/ToastBanner';
 import {
   Order,
@@ -49,6 +50,7 @@ import { sendServiceRequestSms } from '../services/notifications';
 
 interface ServiceDeskScreenProps {
   navigation: any;
+  route?: any;
 }
 
 interface PurchasedUnit {
@@ -107,10 +109,11 @@ function formatOrderRef(orderId?: string): string {
   return `CAL-${cleaned.slice(-6).toUpperCase()}`;
 }
 
-export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation }) => {
+export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { isDark, tokens } = useTheme();
+  const { isOnline, checkIsOnline } = useNetwork();
 
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -160,9 +163,11 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
-  // Tickets list state
+  // Tickets list & detail modal state
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(true);
+  const [selectedTicket, setSelectedTicket] = useState<ServiceRequest | null>(null);
+  const handledNotifRef = useRef<string | null>(null);
 
   const selectedUnit = useMemo(
     () => purchasedUnits.find((u) => u.key === selectedUnitKey) || null,
@@ -301,10 +306,11 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
     return () => unsubscribe();
   }, [user]);
 
-  // Real-time listener for user's service tickets in `service_requests`
+  // Real-time listener for user's service tickets (`service_requests` & `serviceRequests`)
   useEffect(() => {
     if (!user) {
       setRequests([]);
+      setSelectedTicket(null);
       setTicketsLoading(false);
       return;
     }
@@ -312,43 +318,92 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
     setTicketsLoading(true);
     try {
       const currentUserId = user.uid || (user as any).id;
-      const q = query(
-        collection(db, 'service_requests'),
-        where('userId', '==', currentUserId)
-      );
+      const ticketsByCollection: Record<string, ServiceRequest[]> = {
+        service_requests: [],
+        serviceRequests: [],
+      };
 
-      const unsubscribe = onSnapshot(
-        q,
+      const syncMergedTickets = () => {
+        const seenIds = new Set<string>();
+        const merged: ServiceRequest[] = [];
+        [...ticketsByCollection.service_requests, ...ticketsByCollection.serviceRequests].forEach(
+          (item) => {
+            if (item.id && !seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              merged.push(item);
+            }
+          }
+        );
+        merged.sort((a, b) => getTicketTimeMs(b.createdAt) - getTicketTimeMs(a.createdAt));
+        setRequests(merged);
+        setSelectedTicket((prev) =>
+          prev?.id ? merged.find((t) => t.id === prev.id) || prev : prev
+        );
+        setTicketsLoading(false);
+      };
+
+      const unsubSnake = onSnapshot(
+        query(collection(db, 'service_requests'), where('userId', '==', currentUserId)),
         (snapshot) => {
           const list: ServiceRequest[] = [];
-          const seenIds = new Set<string>();
-
           snapshot.forEach((docSnap) => {
-            const data = docSnap.data() as ServiceRequest;
-            const ticketId = docSnap.id;
-            if (!seenIds.has(ticketId)) {
-              seenIds.add(ticketId);
-              list.push({ ...data, id: ticketId });
-            }
+            list.push({ ...(docSnap.data() as ServiceRequest), id: docSnap.id });
           });
-
-          list.sort((a, b) => getTicketTimeMs(b.createdAt) - getTicketTimeMs(a.createdAt));
-          setRequests(list);
-          setTicketsLoading(false);
+          ticketsByCollection.service_requests = list;
+          syncMergedTickets();
         },
         (err) => {
           console.warn('Service requests listener notice:', err.message);
-          setRequests([]);
           setTicketsLoading(false);
         }
       );
 
-      return () => unsubscribe();
+      const unsubCamel = onSnapshot(
+        query(collection(db, 'serviceRequests'), where('userId', '==', currentUserId)),
+        (snapshot) => {
+          const list: ServiceRequest[] = [];
+          snapshot.forEach((docSnap) => {
+            list.push({ ...(docSnap.data() as ServiceRequest), id: docSnap.id });
+          });
+          ticketsByCollection.serviceRequests = list;
+          syncMergedTickets();
+        },
+        () => {
+          // Non-fatal if secondary collection has no matching records
+        }
+      );
+
+      return () => {
+        unsubSnake();
+        unsubCamel();
+      };
     } catch {
       setRequests([]);
       setTicketsLoading(false);
     }
   }, [user]);
+
+  // Open My Tickets / ticket details directly when launched from a notification tap
+  useEffect(() => {
+    const ticketId: string | undefined = route?.params?.ticketId;
+    const openTab: string | undefined = route?.params?.openTab;
+    const notifTimestamp: number | undefined = route?.params?.notifTimestamp;
+
+    if (openTab === 'history' || ticketId) {
+      setActiveTab('history');
+    }
+
+    if (ticketId && requests.length > 0) {
+      const notifKey = `${ticketId}:${notifTimestamp || ''}`;
+      if (handledNotifRef.current !== notifKey) {
+        const targetTicket = requests.find((t) => t.id === ticketId);
+        if (targetTicket) {
+          handledNotifRef.current = notifKey;
+          setSelectedTicket(targetTicket);
+        }
+      }
+    }
+  }, [route?.params?.ticketId, route?.params?.openTab, route?.params?.notifTimestamp, requests]);
 
   const handleSelectPurchasedUnit = useCallback((unit: PurchasedUnit) => {
     setPurchaseSource('app_order');
@@ -436,6 +491,11 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
 
     if (!address.trim()) {
       showToast('error', 'Address Required', 'Enter the service visit address.');
+      return;
+    }
+
+    if (!isOnline || !(await checkIsOnline())) {
+      showToast('error', 'Offline', OFFLINE_ACTION_MESSAGE);
       return;
     }
 
@@ -557,11 +617,13 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
       const badge = getStatusBadge(item.status);
       const shortId = item.id ? formatOrderRef(item.id) : 'SRV';
       return (
-        <View
+        <TouchableOpacity
           style={[
             styles.ticketCard,
             { backgroundColor: tokens.card, borderColor: tokens.border },
           ]}
+          onPress={() => setSelectedTicket(item)}
+          activeOpacity={0.8}
         >
           <View style={styles.ticketHeader}>
             <View style={styles.ticketTitleCol}>
@@ -610,7 +672,7 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
               </Text>
             ) : null}
           </View>
-        </View>
+        </TouchableOpacity>
       );
     },
     [getStatusBadge, tokens]
@@ -1496,6 +1558,107 @@ export const ServiceDeskScreen: React.FC<ServiceDeskScreenProps> = ({ navigation
               </TouchableOpacity>
             </ScrollView>
           </View>
+        </View>
+      </Modal>
+
+      {/* Service Ticket Details Modal */}
+      <Modal
+        visible={Boolean(selectedTicket)}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setSelectedTicket(null)}
+      >
+        <View
+          style={[
+            styles.pickerOverlay,
+            {
+              paddingTop: Math.max(insets.top, 24),
+              paddingBottom: Math.max(insets.bottom, 12),
+            },
+          ]}
+        >
+          {selectedTicket && (() => {
+            const detailBadge = getStatusBadge(selectedTicket.status);
+            const shortId = selectedTicket.id ? formatOrderRef(selectedTicket.id) : 'SRV';
+            return (
+              <View
+                style={[
+                  styles.pickerCard,
+                  { backgroundColor: tokens.card, borderColor: tokens.border },
+                ]}
+              >
+                <View style={styles.pickerHeader}>
+                  <View style={{ flex: 1, paddingRight: 12 }}>
+                    <Text style={[styles.ticketId, { color: tokens.primary }]}>#{shortId}</Text>
+                    <Text style={[styles.pickerTitle, { color: tokens.text }]} numberOfLines={2}>
+                      {selectedTicket.productName}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setSelectedTicket(null)}
+                    style={[styles.pickerCloseBtn, { backgroundColor: tokens.cardSubtle }]}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="close" size={18} color={tokens.subtext} />
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  <View
+                    style={[
+                      styles.ticketBadge,
+                      {
+                        alignSelf: 'flex-start',
+                        marginBottom: 14,
+                        backgroundColor: detailBadge.bg,
+                        borderColor: detailBadge.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.ticketBadgeText, { color: detailBadge.text }]}>
+                      STATUS: {selectedTicket.status.toUpperCase()}
+                    </Text>
+                  </View>
+
+                  <View style={[styles.ticketBody, { backgroundColor: tokens.bg, gap: 8 }]}>
+                    <Text style={[styles.ticketIssueRow, { color: tokens.subtext }]}>
+                      Service Issue:{' '}
+                      <Text style={[styles.ticketBold, { color: tokens.text }]}>
+                        {selectedTicket.issueType}
+                      </Text>
+                    </Text>
+                    <Text style={[styles.ticketDateRow, { color: tokens.primary }]}>
+                      Preferred Slot: {selectedTicket.preferredDate}
+                    </Text>
+                    <Text style={[styles.ticketIssueRow, { color: tokens.subtext }]}>
+                      Contact Phone:{' '}
+                      <Text style={[styles.ticketBold, { color: tokens.text }]}>
+                        {selectedTicket.phone}
+                      </Text>
+                    </Text>
+                    {selectedTicket.orderId ? (
+                      <Text style={[styles.ticketIssueRow, { color: tokens.subtext }]}>
+                        Linked Order:{' '}
+                        <Text style={[styles.ticketBold, { color: tokens.text }]}>
+                          #{formatOrderRef(selectedTicket.orderId)}
+                        </Text>
+                      </Text>
+                    ) : null}
+                    {selectedTicket.address ? (
+                      <Text style={[styles.ticketAddressRow, { color: tokens.subtext }]}>
+                        Visit Address: {selectedTicket.address}
+                      </Text>
+                    ) : null}
+                    {selectedTicket.notes ? (
+                      <Text style={[styles.ticketNotes, { color: tokens.subtext }]}>
+                        Notes: "{selectedTicket.notes}"
+                      </Text>
+                    ) : null}
+                  </View>
+                </ScrollView>
+              </View>
+            );
+          })()}
         </View>
       </Modal>
     </View>
